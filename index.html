@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bharat Empire Tycoon — Live Multiplayer Digital Bank</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #070E1A;
+    --panel: #0E1B30;
+    --panel2: #152744;
+    --panel3: #1C3357;
+    --accent: #3B82F6;
+    --accent-hover: #2563EB;
+    --gold: #EAB308;
+    --gold-soft: #FEF08A;
+    --green: #10B981;
+    --red: #EF4444;
+    --purple: #8B5CF6;
+    --teal: #14B8A6;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --border: #253B61;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 84px;
+  }
+  .screen { display: none; max-width: 580px; margin: 0 auto; padding: 12px; }
+  .screen.active { display: block; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .card h4 { margin: 0 0 8px; font-size: 0.95rem; color: var(--gold-soft); }
+
+  .btn {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: 0.15s;
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:active:not(:disabled) { transform: scale(0.99); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-gold { background: var(--gold); color: #091120; }
+  .btn-green { background: var(--green); color: #041811; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-teal { background: var(--teal); color: #041816; }
+  .btn-ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 7px 10px; font-size: 0.78rem; width: auto; }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #070E1A;
+    color: var(--text);
+    font-size: 0.88rem;
+    margin-bottom: 9px;
+  }
+
+  .topbar {
+    background: #0B1526;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 6px;
+    z-index: 40;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .badge {
+    background: var(--accent);
+    color: #fff;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+  .pill-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(59,130,246,0.18);
+    color: #93C5FD;
+    border: 1px solid rgba(59,130,246,0.35);
+  }
+  .pill-gold {
+    background: rgba(234,179,8,0.18);
+    color: var(--gold-soft);
+    border-color: rgba(234,179,8,0.4);
+  }
+  .pill-green {
+    background: rgba(16,185,129,0.18);
+    color: #6EE7B7;
+    border-color: rgba(16,185,129,0.4);
+  }
+  .pill-red {
+    background: rgba(239,68,68,0.18);
+    color: #FCA5A5;
+    border-color: rgba(239,68,68,0.4);
+  }
+
+  .balance-hero {
+    text-align: center;
+    padding: 14px;
+    background: linear-gradient(145deg, #10213E, #0A1324);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .balance-amount {
+    font-size: 2.15rem;
+    font-weight: 900;
+    color: var(--gold-soft);
+    margin: 4px 0;
+  }
+
+  .player-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .player-chip-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .player-chip-card:hover { border-color: var(--gold); background: var(--panel2); }
+  .player-chip-card.is-me { border-color: var(--accent); }
+
+  .target-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    border-radius: 8px;
+    margin-bottom: 7px;
+    cursor: pointer;
+  }
+  .target-row:hover { border-color: var(--accent); }
+  .target-row.selected { border-color: var(--gold); background: #1B2F52; }
+
+  .chips-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .chip {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 4px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: var(--gold); color: var(--gold-soft); }
+
+  .prop-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .log-item {
+    background: var(--panel2);
+    border-left: 3px solid var(--accent);
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 0.81rem;
+    line-height: 1.35;
+  }
+  .log-item.alert { border-left-color: var(--gold); }
+  .log-item.danger { border-left-color: var(--red); }
+
+  .trade-check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0A1426;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .trade-check-row input[type="checkbox"] {
+    width: auto;
+    margin: 0 8px 0 0;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0B1526;
+    border-top: 1px solid var(--border);
+    display: none;
+    justify-content: space-around;
+    padding: 6px 2px;
+    z-index: 50;
+  }
+  .bottom-nav.show { display: flex; }
+  .nav-item {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.67rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 4px 5px;
+  }
+  .nav-item.active { color: var(--gold-soft); }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 15, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 90;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--panel);
+    border: 1.5px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 460px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  #qrBox {
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    display: inline-block;
+    margin: 8px auto;
+  }
+  .status-msg {
+    font-size: 0.8rem;
+    color: #FCA5A5;
+    margin-top: 6px;
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. SIGN IN & CLOUD CONFIG SCREEN ==================== -->
+<div id="screenAuth" class="screen active">
+  <div class="card" style="text-align:center; margin-top:20px;">
+    <div style="font-size:2.4rem;">🏦</div>
+    <h2 style="margin:6px 0 4px;">Bharat Empire Tycoon</h2>
+    <div class="pill-tag pill-gold" style="margin-bottom:12px;">Live Multiplayer Digital Bank &amp; Rulebook Engine</div>
+    <p style="color:var(--muted); font-size:0.83rem; margin-bottom:14px;">
+      Host on GitHub Pages with your Firebase config so friends can scan a QR code and sync live transactions, trades, and Empire Task votes from their phones.
+    </p>
+
+    <div id="cloudStatusBanner" style="padding:8px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--border); font-size:0.78rem; margin-bottom:12px;"></div>
+
+    <button class="btn btn-primary" id="btnGoogleSignIn" style="background:#fff; color:#0F172A; margin-bottom:9px;">
+      <strong>G</strong> Sign in with Google
+    </button>
+    <button class="btn btn-primary" id="btnAnonSignIn" style="margin-bottom:9px;">
+      &#8594; Sign in anonymously (Live Room)
+    </button>
+    <button class="btn btn-ghost" id="btnToggleFirebaseSetup" style="margin-bottom:9px;">
+      &#9881;&#65039; Connect Firebase Live Config (For GitHub Pages)
+    </button>
+
+    <div id="firebaseSetupBox" style="display:none; text-align:left; background:#091222; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px;">
+      <div style="font-size:0.76rem; color:var(--gold-soft); font-weight:700; margin-bottom:6px;">
+        Paste your Firebase Web App Config JSON (from Firebase Console &rarr; Project Settings &rarr; Your Apps):
+      </div>
+      <textarea id="firebaseConfigInput" rows="5" placeholder='{"apiKey":"AIza...","authDomain":"your-app.firebaseapp.com","projectId":"your-app","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-green btn-sm" style="width:100%;" id="btnSaveFirebaseConfig">Save &amp; Connect Live</button>
+        <button class="btn btn-red btn-sm" style="width:100%;" id="btnClearFirebaseConfig">Reset Config</button>
+      </div>
+      <div style="font-size:0.72rem; color:var(--muted); margin-top:6px;">
+        Tip: Once saved here, creating a room automatically embeds this config inside your QR code &amp; invite link so friends connect with 1 tap!
+      </div>
+    </div>
+
+    <button class="btn btn-gold" id="btnOfflineStart">
+      &#9889; Play Offline / Same-Device Table Mode (4 Seats)
+    </button>
+    <div id="authStatus" class="status-msg"></div>
+  </div>
+</div>
+
+<!-- ==================== 2. USERNAME SCREEN ==================== -->
+<div id="screenUsername" class="screen">
+  <div class="card" style="text-align:center; margin-top:36px;">
+    <div style="font-size:2.2rem;">👤</div>
+    <h3>Choose your Tycoon Username</h3>
+    <input type="text" id="usernameInput" placeholder="Enter your name (e.g. Bibhu)" maxlength="20">
+    <button class="btn btn-primary" id="btnSaveUsername">Continue &#8594;</button>
+    <div id="userStatus" class="status-msg"></div>
+  </div>
+</div>
+
+<!-- ==================== 3. HOME / CREATE & JOIN SCREEN ==================== -->
+<div id="screenHome" class="screen">
+  <div class="topbar">
+    <div>
+      <strong id="homeGreeting">Hey Tycoon</strong>
+      <div style="font-size:0.72rem; color:var(--muted);" id="modeLabel">Cloud Live Room</div>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <button class="btn btn-ghost btn-sm" id="btnSignOut">Sign out</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <button class="btn btn-primary" id="btnOpenJoin" style="margin-bottom:10px;">
+      &#8594; Join game
+    </button>
+    <div id="joinBox" style="display:none; margin-bottom:12px;">
+      <input type="text" id="joinCodeInput" placeholder="Enter 4-character Room Code (e.g. FR9B)" maxlength="6" style="text-transform:uppercase; margin-bottom:6px;">
+      <button class="btn btn-green" id="btnConfirmJoin">Connect to Room</button>
+    </div>
+
+    <button class="btn btn-purple" id="btnOpenCreate">
+      + Create game
+    </button>
+
+    <div id="createDrawer" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+      <label style="font-size:0.75rem; color:var(--muted);">Opening Capital (Official Rulebook)</label>
+      <input type="text" value="₹15,000 per Tycoon" disabled>
+      <label style="font-size:0.75rem; color:var(--muted);">Bharat HQ Dividend (Official Rulebook)</label>
+      <input type="text" value="₹1,600 Pass (+₹200 Railway | +₹400 Exact Landing)" disabled>
+      <button class="btn btn-primary" id="btnCreateAndJoin">Create &amp; join &#8594;</button>
+    </div>
+  </div>
+
+  <div class="card" style="text-align:center;">
+    <h4>Statistics</h4>
+    <div style="font-size:0.85rem; color:var(--muted);" id="statsText">Played: 0 &bull; Won: 0 &bull; Total Playtime: 0s</div>
+  </div>
+  <div id="homeStatus" class="status-msg"></div>
+</div>
+
+<!-- ==================== 4. LOBBY / QR INVITE SCREEN ==================== -->
+<div id="screenLobby" class="screen">
+  <div class="topbar">
+    <button class="btn btn-ghost btn-sm" id="btnLeaveLobby">&#8592; Leave</button>
+    <strong id="lobbyCodeTitle">Game #----</strong>
+    <span class="pill-tag pill-gold" id="lobbyRoleBadge">Host</span>
+  </div>
+
+  <div class="card" style="text-align:center;">
+    <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">Friends scan this QR code or open the shared link to join live:</div>
+    <div id="qrBox"></div>
+    <div style="font-size:0.72rem; color:#93C5FD; word-break:break-all; margin:6px 0;" id="inviteUrlPreview"></div>
+
+    <div id="localUrlWarning" style="display:none; text-align:left; margin:8px 0; padding:10px; background:rgba(239,68,68,0.14); border:1px solid var(--red); border-radius:8px;">
+      <div style="font-size:0.75rem; color:#FCA5A5; font-weight:700; margin-bottom:4px;">
+        &#9888;&#65039; You are currently on a local/preview URL. Paste your GitHub Pages HTTPS link below so friends can reach it:
+      </div>
+      <input type="text" id="publicHostUrlInput" placeholder="https://your-username.github.io/bharat-empire-bank/" style="margin-bottom:6px; font-size:0.8rem;">
+      <button class="btn btn-ghost btn-sm" id="btnApplyHostUrl">Save Public URL &amp; Refresh QR</button>
+    </div>
+
+    <button class="btn btn-ghost" id="btnShareLink" style="margin-bottom:12px;">
+      Share game link &#128279;
+    </button>
+
+    <div style="text-align:left; background:var(--panel2); padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom:12px;">
+      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">1. Select your 2d6 Business Legacy (#2–#12):</label>
+      <select id="lobbyLegacySelect"></select>
+
+      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">2. Select your Secret Empire Task Card # (Blind — read requirements from your physical card!):</label>
+      <select id="lobbyTaskSelect"></select>
+    </div>
+
+    <div style="text-align:left; margin-bottom:12px;">
+      <strong style="font-size:0.82rem; color:var(--gold-soft);">Connected Tycoons in Room:</strong>
+      <div id="lobbyPlayersList" style="margin-top:6px;"></div>
+    </div>
+
+    <button class="btn btn-primary" id="btnStartGame">Start game &#9654;</button>
+    <div style="font-size:0.74rem; color:var(--muted); margin-top:6px;">Note: Once the host starts the match, the room locks against outside joins.</div>
+    <div id="lobbyStatus" class="status-msg"></div>
+  </div>
+</div>
+
+<!-- ==================== 5. ACTIVE GAME BANK & TABS ==================== -->
+<div id="screenGame" class="screen">
+  <div class="topbar">
+    <div>
+      <strong id="gameRoomTitle">Game #----</strong>
+      <span class="pill-tag pill-green" id="gamePhaseBadge">LIVE</span>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <select id="offlineSeatSwitch" style="display:none; width:auto; margin:0; padding:5px 8px; font-size:0.76rem;"></select>
+      <button class="btn btn-ghost btn-sm" id="btnOpenPlayersModal">Players (<span id="topPlayerCount">0</span>)</button>
+      <button class="btn btn-red btn-sm" id="btnQuitGame">Exit</button>
+    </div>
+  </div>
+
+  <!-- Live Tycoon Strip (Tap any player to view profile, properties, cash, or trade) -->
+  <div class="player-strip" id="livePlayerStrip"></div>
+
+  <!-- Active Spice Market Banner -->
+  <div id="activeContractBanner" style="display:none; background:linear-gradient(90deg,#3B1D0A,#5C2D0C); border:1px solid var(--gold); border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div>
+        <strong style="color:var(--gold-soft); font-size:0.84rem;" id="contractBannerTitle">SPICE MARKET ACTIVE</strong>
+        <div style="font-size:0.76rem; color:#FDE68A;" id="contractBannerDetail"></div>
+      </div>
+      <button class="btn btn-red btn-sm" id="btnStopContractTop">Stop</button>
+    </div>
+    <div style="font-size:0.73rem; color:#CBD5E1; margin-top:4px;" id="contractCrossedStatus"></div>
+  </div>
+
+  <!-- TAB 1: BANK & TRANSFERS -->
+  <div id="tabBank" class="game-tab">
+    <div class="balance-hero">
+      <div style="font-size:0.78rem; color:var(--muted);" id="myPlayerHeader">Your Cash Balance</div>
+      <div class="balance-amount" id="myBalanceDisplay">₹15,000</div>
+      <div style="font-size:0.76rem; color:#93C5FD;" id="myMetaLine">Laps: 0 &bull; Trades This Lap: 0/1 &bull; Net Worth: ₹15,000</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button class="btn btn-green btn-sm" style="width:100%;" id="btnPassHq">Pass Bharat HQ (+₹1,600)</button>
+        <button class="btn btn-gold btn-sm" style="width:100%;" id="btnLandHq">Land on HQ (+₹2,000 + Trade)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Quick Cash Transfer / Pay Rent</h4>
+      <div id="payTargetsList"></div>
+
+      <input type="number" id="transferAmountInput" placeholder="Enter ₹ amount (e.g. 500)" min="1" step="50">
+      <div class="chips-grid">
+        <button class="chip" onclick="addChip(100)">+₹100</button>
+        <button class="chip" onclick="addChip(250)">+₹250</button>
+        <button class="chip" onclick="addChip(500)">+₹500</button>
+        <button class="chip" onclick="addChip(1000)">+₹1,000</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+        <button class="btn btn-primary btn-sm" style="width:100%;" id="btnSendMoney">Pay / Send</button>
+        <button class="btn btn-green btn-sm" style="width:100%;" id="btnReceiveBank">+ Bank Cash</button>
+        <button class="btn btn-purple btn-sm" style="width:100%;" onclick="switchTabByName('tabTrade')">&#129309; Trade Card</button>
+      </div>
+      <div id="bankStatus" class="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h4>Live Room Activity &amp; Audit Log</h4>
+      <div id="txHistoryList" style="max-height:240px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: PLAYER-TO-PLAYER TRADE DESK -->
+  <div id="tabTrade" class="game-tab" style="display:none;">
+    <div class="card">
+      <h4>&#129309; Player-to-Player Asset &amp; Cash Trade</h4>
+      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 10px;">
+        Negotiate aloud at the table, select the deeds &amp; cash exchanged below, and send the trade proposal. Once your partner confirms on their phone, deeds &amp; money transfer automatically!
+      </p>
+
+      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">Select Trade Partner:</label>
+      <select id="tradePartnerSelect" onchange="renderTradeBuilder()"></select>
+
+      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">Trade Slot / Rule Trigger:</label>
+      <select id="tradeTypeSelect">
+        <option value="standard">Standard Phase-1 Trade (Deal Dividend +₹250 each if eligible)</option>
+        <option value="brokerage">Dalal Brokerage Sp. 10 — Backroom Trade (+₹500 You / +₹250 Partner)</option>
+        <option value="bonus">Bonus Trade (Exact Bharat HQ Landing / Gazette Set B-4 Chamber Summit)</option>
+      </select>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:10px;">
+        <strong style="font-size:0.8rem; color:#93C5FD;">You Give:</strong>
+        <div id="tradeMyPropsList" style="margin-top:6px;"></div>
+        <input type="number" id="tradeGiveCash" placeholder="Cash You Give (₹0)" min="0" step="50" style="margin-top:6px; margin-bottom:0;">
+      </div>
+
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:10px;">
+        <strong style="font-size:0.8rem; color:#6EE7B7;" id="tradePartnerPropsLabel">Partner Gives:</strong>
+        <div id="tradePartnerPropsList" style="margin-top:6px;"></div>
+        <input type="number" id="tradeReceiveCash" placeholder="Cash You Receive (₹0)" min="0" step="50" style="margin-top:6px; margin-bottom:0;">
+      </div>
+
+      <button class="btn btn-gold" id="btnProposeTrade">Send Trade Proposal for Confirmation</button>
+      <div id="tradeStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: BUY CITIES & UTILITIES -->
+  <div id="tabMarket" class="game-tab" style="display:none;">
+    <div class="card">
+      <h4>Buy Cities (20) &amp; Utilities (6) from Bank</h4>
+      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px;">
+        Tap Buy to claim a deed at printed price, or enter a custom winning Auction price (`≥ ₹100`). Every claim broadcasts to all players immediately.
+      </p>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="btn btn-primary btn-sm" onclick="setMarketFilter('All')">All (26)</button>
+        <button class="btn btn-ghost btn-sm" onclick="setMarketFilter('Blue')">Blue</button>
+        <button class="btn btn-ghost btn-sm" onclick="setMarketFilter('Orange')">Orange</button>
+        <button class="btn btn-ghost btn-sm" onclick="setMarketFilter('Red')">Red</button>
+        <button class="btn btn-ghost btn-sm" onclick="setMarketFilter('Green')">Green</button>
+        <button class="btn btn-ghost btn-sm" onclick="setMarketFilter('Utility')">Utilities</button>
+      </div>
+      <div id="marketCardsList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: MY DEEDS, UPGRADES & MORTGAGES -->
+  <div id="tabDeeds" class="game-tab" style="display:none;">
+    <div class="card">
+      <h4>My Owned Cities &amp; Utilities</h4>
+      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px;">
+        4+ unmortgaged cities in a set unlocks Offices; 5/5 unlocks Godowns &amp; Bungalows. Clear buildings before mortgaging.
+      </p>
+      <div id="myDeedsList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: EMPIRE TASK, SPICE MARKET, LOANS & TAXES -->
+  <div id="tabTools" class="game-tab" style="display:none;">
+    <!-- Blind Secret Empire Task Box -->
+    <div class="card" style="border-color:var(--gold);">
+      <h4>&#127942; Your Secret Empire Task (Anti-Cheat Protected)</h4>
+      <div id="myTaskBox" style="font-size:0.82rem; margin-bottom:10px;"></div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <button class="btn btn-gold btn-sm" style="width:100%;" id="btnProposeTaskComplete">Propose Task Complete</button>
+        <button class="btn btn-ghost btn-sm" style="width:100%;" id="btnToggleTaskSwap">Swap / Shuffle Task #</button>
+      </div>
+
+      <div id="taskSwapDrawer" style="display:none; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px;">
+        <label style="font-size:0.75rem; color:var(--gold-soft);">New Shuffled Physical Task Card Number (#1–#8):</label>
+        <select id="swapTaskNumberSelect"></select>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.76rem; color:#CBD5E1; margin-bottom:8px;">
+          <input type="checkbox" id="chkPaySwapFee" checked style="width:auto; margin:0;">
+          Deduct ₹500 Swap Fee (Dalal Brokerage Opt 3 / Merchant Club Opt 2)
+        </label>
+        <button class="btn btn-purple btn-sm" style="width:100%;" id="btnProposeTaskSwap">Send Swap Request to Table</button>
+      </div>
+    </div>
+
+    <!-- Spice Market -->
+    <div class="card">
+      <h4>Spice Market (Space 31 — 2d6 Consensus)</h4>
+      <select id="spiceContractSelect"></select>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-gold btn-sm" style="width:100%;" id="btnRequestContract">Vote &amp; Activate</button>
+        <button class="btn btn-red btn-sm" style="width:100%;" id="btnStopContractTab">Stop Active Contract</button>
+      </div>
+    </div>
+
+    <!-- Quick Card Event Helper -->
+    <div class="card">
+      <h4>Quick Card / Event Helper</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-teal btn-sm" style="width:100%;" id="btnExpressFlightHq">Express Flight &rarr; HQ (+₹1,600)</button>
+        <button class="btn btn-ghost btn-sm" style="width:100%;" id="btnGrantBonusTrade">+1 Bonus Trade Slot</button>
+      </div>
+    </div>
+
+    <!-- Loans & Auto-Unlocking 0% MSME -->
+    <div class="card">
+      <h4>Bank Loans &amp; Auto-Unlocking 0% MSME Loan</h4>
+      <div id="msmeEligibilityBox" style="padding:8px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--border); font-size:0.78rem; margin-bottom:9px;"></div>
+      <select id="stdLoanSelect">
+        <option value="1000">₹1,000 Bank Loan (Repay ₹1,100 in 3 laps)</option>
+        <option value="2000">₹2,000 Bank Loan (Repay ₹2,200 in 3 laps)</option>
+        <option value="3000">₹3,000 Bank Loan (Repay ₹3,300 in 5 laps)</option>
+        <option value="4000">₹4,000 Bank Loan (Repay ₹4,400 in 5 laps)</option>
+        <option value="5000">₹5,000 Bank Loan (Repay ₹5,500 in 7 laps)</option>
+        <option value="7000">₹7,000 Bank Loan (Repay ₹7,700 in 7 laps)</option>
+      </select>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-primary btn-sm" style="width:100%;" id="btnTakeStdLoan">Take Bank Loan</button>
+        <button class="btn btn-green btn-sm" style="width:100%;" id="btnTakeMsmeLoan" disabled>MSME ₹2,000 (0%)</button>
+      </div>
+      <div id="activeLoansList" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Taxes -->
+    <div class="card">
+      <h4>Auto-Calculated Taxes &amp; Anti-Hoarding</h4>
+      <div id="taxBreakdownBox" style="font-size:0.78rem; color:#CBD5E1; margin-bottom:8px;"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-ghost btn-sm" style="width:100%;" id="btnPayIncomeTax">Pay Income Tax (Sp. 5)</button>
+        <button class="btn btn-ghost btn-sm" style="width:100%;" id="btnPaySalesTax">Pay Sales Tax (Sp. 30)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-tab="tabBank" onclick="switchTab('tabBank', this)"><span>🏦</span><span>Bank</span></button>
+  <button class="nav-item" data-tab="tabTrade" onclick="switchTab('tabTrade', this)"><span>🤝</span><span>Trade</span></button>
+  <button class="nav-item" data-tab="tabMarket" onclick="switchTab('tabMarket', this)"><span>🏙️</span><span>Buy</span></button>
+  <button class="nav-item" data-tab="tabDeeds" onclick="switchTab('tabDeeds', this)"><span>📜</span><span>My Deeds</span></button>
+  <button class="nav-item" data-tab="tabTools" onclick="switchTab('tabTools', this)"><span>🏆</span><span>Tasks/Rules</span></button>
+</nav>
+
+<!-- UNIVERSAL MODAL -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-card" id="modalContent"></div>
+</div>
+
+<script type="module">
+import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInAnonymously,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, getDoc, updateDoc, deleteField,
+  onSnapshot, runTransaction, arrayUnion, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ==================== RULEBOOK CONSTANTS ====================
+const LEGACIES = {
+  2:  { name:"Loan Shark",         pro:"0% loan interest; +50% of opp loan defaults.", con:"+₹200 compliance fee on Sales Tax." },
+  3:  { name:"Black Marketeer",  pro:"+₹350 from Bank when opp lands on mortgaged asset.", con:"+₹150 extra unmortgage fee; no Club 0%." },
+  4:  { name:"Trade Magnate",      pro:"₹400 trade dividend (vs ₹250); 1 forced re-offer.", con:"₹100 fee if opponent rejects trade." },
+  5:  { name:"Utility Baron",      pro:"+₹150 flat on all Utility rents collected.", con:"Pay ₹100/Utility on Municipal Cess & Wealth Tax." },
+  6:  { name:"Godown Mogul",       pro:"Pay ₹200 in Chaos Vault; +₹150 per opp natural 6.", con:"Double Monsoon (₹300/Godown) maintenance." },
+  7:  { name:"Market Strategist",  pro:"+₹300 when Market Contract hits your city.", con:"Pay ₹150 futures loss if Contract misses you." },
+  8:  { name:"Market Manipulator", pro:"Shift Contract ±1 row; +₹450/+₹900 surcharge.", con:"Pay ₹200 SEBI fee each time shifting a row." },
+  9:  { name:"Bungalow Tycoon",    pro:"Bungalows @ Godown cost (₹100 conv.); +₹800 rent.", con:"+₹200 Income Tax surcharge when cash ≥ ₹5,000." },
+  10: { name:"Spice Trader",       pro:"Half Income/Sales Tax (after flat cuts); +₹350 Spice Mkt.", con:"+₹150 tariff on opp Steamer/Airport." },
+  11: { name:"Gazette Insider",    pro:"Roll 2d6 twice on Gazette, pick 1, ignore neg.", con:"Pay ₹150 secretariat fee using double-roll." },
+  12: { name:"Chaos Cultist",      pro:"+1 in Chaos Vault (nat 6 explodes); +₹500/Vault.", con:"Natural 1 in Vault costs ₹500." }
+};
+
+// Blind Task numbers 1..8 (requirements intentionally NOT displayed in UI to prevent cheating!)
+const TASK_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+const PROPERTIES = [
+  { id:"chennai",   name:"Chennai",        cat:"City",    set:"Green",  dir:"South", cost:2200, rent:400,  offCost:1100, offRent:1800, gdCost:1500, gdRent:2400, bgCost:1700, bgRent:3000, mort:1100, unmort:1200 },
+  { id:"cochin",    name:"Cochin",         cat:"City",    set:"Orange", dir:"South", cost:2600, rent:500,  offCost:1400, offRent:2400, gdCost:1800, gdRent:3200, bgCost:2100, bgRent:3900, mort:1300, unmort:1450 },
+  { id:"hyderabad", name:"Hyderabad",      cat:"City",    set:"Green",  dir:"South", cost:2600, rent:500,  offCost:1400, offRent:2400, gdCost:1800, gdRent:3200, bgCost:2100, bgRent:3900, mort:1300, unmort:1450 },
+  { id:"jaipur",    name:"Jaipur",         cat:"City",    set:"Blue",   dir:"South", cost:2500, rent:500,  offCost:1300, offRent:2200, gdCost:1800, gdRent:3000, bgCost:2000, bgRent:3600, mort:1250, unmort:1400 },
+  { id:"kolkata",   name:"Kolkata",        cat:"City",    set:"Red",    dir:"South", cost:2200, rent:400,  offCost:1100, offRent:1800, gdCost:1500, gdRent:2400, bgCost:1700, bgRent:3000, mort:1100, unmort:1200 },
+  { id:"lucknow",   name:"Lucknow",        cat:"City",    set:"Orange", dir:"East",  cost:2200, rent:400,  offCost:1300, offRent:1800, gdCost:1500, gdRent:2400, bgCost:1700, bgRent:3000, mort:1100, unmort:1200 },
+  { id:"patna",     name:"Patna",          cat:"City",    set:"Blue",   dir:"East",  cost:2600, rent:500,  offCost:1600, offRent:2400, gdCost:1800, gdRent:3200, bgCost:2100, bgRent:3900, mort:1300, unmort:1450 },
+  { id:"tatanagar", name:"Tata Nagar",     cat:"City",    set:"Green",  dir:"East",  cost:2800, rent:600,  offCost:1700, offRent:2800, gdCost:2000, gdRent:3600, bgCost:2200, bgRent:4500, mort:1400, unmort:1550 },
+  { id:"banaras",   name:"Banaras",        cat:"City",    set:"Red",    dir:"East",  cost:2700, rent:550,  offCost:1600, offRent:2600, gdCost:1900, gdRent:3400, bgCost:2200, bgRent:4200, mort:1350, unmort:1500 },
+  { id:"dehradun",  name:"Dehradun",       cat:"City",    set:"Orange", dir:"East",  cost:2200, rent:400,  offCost:1300, offRent:1800, gdCost:1500, gdRent:2400, bgCost:1700, bgRent:3000, mort:1100, unmort:1200 },
+  { id:"kanpur",    name:"Kanpur",         cat:"City",    set:"Orange", dir:"North", cost:2400, rent:450,  offCost:1400, offRent:2000, gdCost:1700, gdRent:2700, bgCost:1900, bgRent:3400, mort:1200, unmort:1300 },
+  { id:"agra",      name:"Agra",           cat:"City",    set:"Blue",   dir:"North", cost:2700, rent:550,  offCost:1600, offRent:2600, gdCost:1900, gdRent:3400, bgCost:2200, bgRent:4200, mort:1350, unmort:1500 },
+  { id:"delhi",     name:"Delhi",          cat:"City",    set:"Blue",   dir:"North", cost:2200, rent:400,  offCost:1300, offRent:1800, gdCost:1500, gdRent:2400, bgCost:1700, bgRent:3000, mort:1100, unmort:1200 },
+  { id:"ahmedabad", name:"Ahmedabad",      cat:"City",    set:"Green",  dir:"North", cost:2400, rent:450,  offCost:1400, offRent:2000, gdCost:1700, gdRent:2700, bgCost:1900, bgRent:3400, mort:1200, unmort:1300 },
+  { id:"ludhiana",  name:"Ludhiana",       cat:"City",    set:"Red",    dir:"North", cost:2400, rent:450,  offCost:1400, offRent:2000, gdCost:1700, gdRent:2700, bgCost:1900, bgRent:3400, mort:1200, unmort:1300 },
+  { id:"jalandhar", name:"Jalandhar",      cat:"City",    set:"Red",    dir:"West",  cost:2800, rent:600,  offCost:1700, offRent:2800, gdCost:2000, gdRent:3600, bgCost:2200, bgRent:4900, mort:1400, unmort:1550 },
+  { id:"srinagar",  name:"Srinagar",       cat:"City",    set:"Orange", dir:"West",  cost:2800, rent:600,  offCost:1700, offRent:2800, gdCost:2000, gdRent:3600, bgCost:2200, bgRent:4900, mort:1400, unmort:1550 },
+  { id:"nagpur",    name:"Nagpur",         cat:"City",    set:"Red",    dir:"West",  cost:2600, rent:500,  offCost:1600, offRent:2400, gdCost:1800, gdRent:3200, bgCost:2100, bgRent:4300, mort:1300, unmort:1450 },
+  { id:"allahabad", name:"Allahabad",      cat:"City",    set:"Blue",   dir:"West",  cost:2800, rent:600,  offCost:1700, offRent:2800, gdCost:2000, gdRent:3600, bgCost:2200, bgRent:4900, mort:1400, unmort:1550 },
+  { id:"mumbai",    name:"Mumbai",         cat:"City",    set:"Green",  dir:"West",  cost:3500, rent:750,  offCost:2100, offRent:3500, gdCost:2500, gdRent:4500, bgCost:2800, bgRent:6000, mort:1750, unmort:1950 },
+  { id:"steamer",   name:"Steamer",        cat:"Utility", set:"Utility",dir:"South", cost:2300, rent:350,  mort:1150, unmort:1250 },
+  { id:"postoffice",name:"Post Office",    cat:"Utility", set:"Utility",dir:"East",  cost:2000, rent:300,  mort:1000, unmort:1100 },
+  { id:"railway",   name:"Railway",        cat:"Utility", set:"Utility",dir:"East",  cost:2600, rent:400,  mort:1300, unmort:1450 },
+  { id:"airport",   name:"Airport",        cat:"Utility", set:"Utility",dir:"North", cost:2700, rent:400,  mort:1350, unmort:1500 },
+  { id:"transport", name:"Transport",      cat:"Utility", set:"Utility",dir:"West",  cost:2800, rent:450,  mort:1400, unmort:1550 },
+  { id:"radiostn",  name:"Radio Station",  cat:"Utility", set:"Utility",dir:"West",  cost:2400, rent:350,  mort:1200, unmort:1300 }
+];
+
+const SPICE_CONTRACTS = [
+  { key:"east",    title:"East Trade Boom (2d6 = 2 or 8)",     dir:"East",    desc:"East Corridor cities get +₹300 rent (+₹600 Godown)." },
+  { key:"north",   title:"North Spice Rush (2d6 = 3 or 9)",    dir:"North",   desc:"North Corridor cities get +₹300 rent (+₹600 Godown)." },
+  { key:"south",   title:"South Tourism Wave (2d6 = 4 or 10)", dir:"South",   desc:"South Corridor cities get +₹300 rent (+₹600 Godown)." },
+  { key:"west",    title:"West Startup Boom (2d6 = 5 or 11)",  dir:"West",    desc:"West Corridor cities get +₹300 rent (+₹600 Godown)." },
+  { key:"utility", title:"Tech Boost (2d6 = 6 or 12)",         dir:"Utility", desc:"All 6 Utilities get +₹250 solo / +₹500 partnered." },
+  { key:"all",     title:"Big Festival (2d6 = 7)",             dir:"All",     desc:"All 20 Cities get +₹300 rent (+₹600 Godown)." }
+];
+
+// ==================== STATE ====================
+let auth = null, db = null, cloudEnabled = false, activeFirebaseCfg = null;
+let currentUser = null;
+let profile = { username:"", stats:{ played:0, won:0, playtimeSec:0 }, activeRoomId:null };
+let currentRoomId = null;
+let roomData = null;
+let unsubRoom = null;
+let selectedPayUid = "BANK";
+let marketFilter = "All";
+let offlineMode = false;
+let offlinePlayers = [];
+let offlineActiveUid = null;
+let handledEventKey = null;
+
+// Populate dropdowns
+(function initDropdowns() {
+  const legSel = document.getElementById("lobbyLegacySelect");
+  Object.keys(LEGACIES).forEach(k => {
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = `#${k} — ${LEGACIES[k].name}`;
+    legSel.appendChild(opt);
+  });
+  ["lobbyTaskSelect", "swapTaskNumberSelect"].forEach(selId => {
+    const sel = document.getElementById(selId);
+    TASK_NUMBERS.forEach(num => {
+      const opt = document.createElement("option");
+      opt.value = num;
+      opt.textContent = `Secret Empire Task #${num} (Physical Card #${num})`;
+      sel.appendChild(opt);
+    });
+  });
+  const spSel = document.getElementById("spiceContractSelect");
+  SPICE_CONTRACTS.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c.key;
+    opt.textContent = c.title;
+    spSel.appendChild(opt);
+  });
+})();
+
+// ==================== FIREBASE LIVE CONFIG BOOTSTRAP ====================
+function decodeCfgFromHash() {
+  try {
+    const hash = window.location.hash.replace(/^#/, "");
+    const params = new URLSearchParams(hash);
+    const b64 = params.get("cfg");
+    if (b64) {
+      const jsonStr = decodeURIComponent(escape(atob(b64)));
+      return JSON.parse(jsonStr);
+    }
+  } catch (_) {}
+  return null;
+}
+
+function loadFirebaseConfig() {
+  // 1. Check URL hash #cfg=... (auto-sent when scanning host's QR code!)
+  const hashCfg = decodeCfgFromHash();
+  if (hashCfg && hashCfg.apiKey && hashCfg.projectId) {
+    localStorage.setItem("bet_firebase_cfg", JSON.stringify(hashCfg));
+    return hashCfg;
+  }
+  // 2. Check saved localStorage config
+  try {
+    const saved = localStorage.getItem("bet_firebase_cfg");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+    }
+  } catch (_) {}
+  // 3. Check injected global config if present
+  if (typeof __firebase_config !== "undefined" && __firebase_config) {
+    return typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+  }
+  return null;
+}
+
+async function initFirebaseEngine(cfg) {
+  const banner = document.getElementById("cloudStatusBanner");
+  if (!cfg || !cfg.apiKey || !cfg.projectId) {
+    cloudEnabled = false;
+    banner.innerHTML = `<span style="color:#FDE68A;">&#9888;&#65039; Cloud Live Server Not Connected Yet.</span> Tap <strong>Connect Firebase Live Config</strong> below to paste your Firebase config (or play Offline Table Mode).`;
+    return;
+  }
+  try {
+    for (const app of getApps()) { await deleteApp(app); }
+    const app = initializeApp(cfg);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    activeFirebaseCfg = cfg;
+    cloudEnabled = true;
+    banner.innerHTML = `<span style="color:#6EE7B7;">&#10003; Live Cloud Database Connected (Project: <strong>${cfg.projectId}</strong>)</span>`;
+    attachAuthObserver();
+  } catch (err) {
+    cloudEnabled = false;
+    banner.innerHTML = `<span style="color:#FCA5A5;">Firebase Config Error: ${err.message}</span>`;
+  }
+}
+
+document.getElementById("btnToggleFirebaseSetup").onclick = () => {
+  const box = document.getElementById("firebaseSetupBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+  if (activeFirebaseCfg) document.getElementById("firebaseConfigInput").value = JSON.stringify(activeFirebaseCfg, null, 2);
+};
+
+document.getElementById("btnSaveFirebaseConfig").onclick = async () => {
+  try {
+    const raw = document.getElementById("firebaseConfigInput").value.trim();
+    const parsed = JSON.parse(raw);
+    if (!parsed.apiKey || !parsed.projectId) throw new Error("Missing apiKey or projectId.");
+    localStorage.setItem("bet_firebase_cfg", JSON.stringify(parsed));
+    await initFirebaseEngine(parsed);
+    document.getElementById("firebaseSetupBox").style.display = "none";
+    setMsg("authStatus", "Firebase Live Config saved! Sign in anonymously or with Google now.", true);
+  } catch (e) {
+    setMsg("authStatus", "Invalid JSON config: " + e.message);
+  }
+};
+
+document.getElementById("btnClearFirebaseConfig").onclick = () => {
+  localStorage.removeItem("bet_firebase_cfg");
+  activeFirebaseCfg = null;
+  cloudEnabled = false;
+  document.getElementById("firebaseConfigInput").value = "";
+  initFirebaseEngine(null);
+};
+
+// Boot Firebase on load
+initFirebaseEngine(loadFirebaseConfig());
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.getElementById("bottomNav").classList.toggle("show", id === "screenGame");
+}
+
+function setMsg(elId, msg, isGood=false) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.style.color = isGood ? "#6EE7B7" : "#FCA5A5";
+  el.textContent = msg || "";
+}
+
+function getEffectiveUid() {
+  if (offlineMode) return offlineActiveUid;
+  return currentUser ? currentUser.uid : null;
+}
+
+function getPlayersMap() {
+  if (offlineMode) {
+    const map = {};
+    offlinePlayers.forEach(p => { map[p.uid] = p; });
+    return map;
+  }
+  return (roomData && roomData.players) ? roomData.players : {};
+}
+
+// ==================== AUTH & OFFLINE FALLBACK ====================
+document.getElementById("btnAnonSignIn").onclick = async () => {
+  if (!cloudEnabled || !auth) {
+    setMsg("authStatus", "Connect your Firebase Live Config first (or use Offline Table Mode).");
+    document.getElementById("firebaseSetupBox").style.display = "block";
+    return;
+  }
+  setMsg("authStatus", "Connecting to live server...", true);
+  try {
+    await signInAnonymously(auth);
+  } catch (e) {
+    setMsg("authStatus", `Auth error: ${e.message}. Enable Anonymous sign-in in Firebase Console -> Authentication.`);
+  }
+};
+
+document.getElementById("btnGoogleSignIn").onclick = async () => {
+  if (!cloudEnabled || !auth) {
+    setMsg("authStatus", "Connect your Firebase Live Config first.");
+    document.getElementById("firebaseSetupBox").style.display = "block";
+    return;
+  }
+  setMsg("authStatus", "Opening Google Sign-In...", true);
+  const provider = new GoogleAuthProvider();
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+      try { await signInWithRedirect(auth, provider); } catch (err2) { setMsg("authStatus", err2.message); }
+    } else {
+      setMsg("authStatus", e.message);
+    }
+  }
+};
+
+document.getElementById("btnOfflineStart").onclick = () => {
+  activateOfflineMode(localStorage.getItem("bet_username") || "Bibhu");
+};
+
+function activateOfflineMode(defaultName) {
+  offlineMode = true;
+  profile.username = defaultName;
+  offlinePlayers = [
+    { uid:"P1", name:defaultName, cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:7, taskId:1, taskDone:false, loans:[], msmeUsed:0 },
+    { uid:"P2", name:"R",         cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:4, taskId:2, taskDone:false, loans:[], msmeUsed:0 },
+    { uid:"P3", name:"Meera",     cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:2, taskId:3, taskDone:false, loans:[], msmeUsed:0 },
+    { uid:"P4", name:"Aarav",     cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:10, taskId:4, taskDone:false, loans:[], msmeUsed:0 }
+  ];
+  offlineActiveUid = "P1";
+  currentRoomId = "OFFL";
+  roomData = {
+    code: "OFFL",
+    hostUid: "P1",
+    status: "PLAYING",
+    props: {},
+    contract: null,
+    pendingEvent: null,
+    txs: [{ id:"t0", text:"Offline 4-Seat Table initialized with ₹15,000 capital per player.", time: nowTime() }]
+  };
+  const sw = document.getElementById("offlineSeatSwitch");
+  sw.style.display = "inline-block";
+  sw.innerHTML = offlinePlayers.map(p => `<option value="${p.uid}">Seat: ${p.name}</option>`).join("");
+  sw.onchange = (e) => { offlineActiveUid = e.target.value; renderGame(); };
+  enterGameScreen();
+}
+
+function getRoomCodeFromUrl() {
+  const q = new URLSearchParams(window.location.search).get("game");
+  if (q) return q.trim().toUpperCase();
+  const h = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("game");
+  if (h) return h.trim().toUpperCase();
+  return "";
+}
+
+function attachAuthObserver() {
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      currentUser = null;
+      showScreen("screenAuth");
+      return;
+    }
+    currentUser = user;
+    const savedName = localStorage.getItem("bet_username") || user.displayName || "";
+    if (!savedName) {
+      showScreen("screenUsername");
+      return;
+    }
+    profile.username = savedName;
+    try {
+      const pRef = doc(db, "bet_users", user.uid);
+      const snap = await getDoc(pRef);
+      if (snap.exists()) {
+        profile = { ...profile, ...snap.data(), username: snap.data().username || savedName };
+      } else {
+        await setDoc(pRef, { username: savedName, stats: profile.stats, activeRoomId: null });
+      }
+    } catch (_) {}
+
+    document.getElementById("homeGreeting").textContent = `Hey ${profile.username}`;
+    updateStatsUI();
+
+    const urlCode = getRoomCodeFromUrl();
+    if (urlCode && urlCode.length >= 4) {
+      await joinRoomByCode(urlCode);
+      return;
+    }
+
+    if (profile.activeRoomId) {
+      try {
+        const rSnap = await getDoc(doc(db, "bet_rooms", profile.activeRoomId));
+        if (rSnap.exists() && rSnap.data().status !== "FINISHED") {
+          openReconnectModal(profile.activeRoomId, rSnap.data().status);
+          return;
+        }
+      } catch (_) {}
+    }
+    showScreen("screenHome");
+  });
+}
+
+document.getElementById("btnSaveUsername").onclick = async () => {
+  const val = document.getElementById("usernameInput").value.trim();
+  if (!val) { setMsg("userStatus", "Please enter a username."); return; }
+  profile.username = val;
+  localStorage.setItem("bet_username", val);
+  if (cloudEnabled && currentUser) {
+    await setDoc(doc(db, "bet_users", currentUser.uid), { username: val }, { merge: true }).catch(()=>{});
+  }
+  document.getElementById("homeGreeting").textContent = `Hey ${val}`;
+  updateStatsUI();
+  const urlCode = getRoomCodeFromUrl();
+  if (urlCode && urlCode.length >= 4) {
+    await joinRoomByCode(urlCode);
+  } else {
+    showScreen("screenHome");
+  }
+};
+
+document.getElementById("btnSignOut").onclick = async () => {
+  offlineMode = false;
+  if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+  if (cloudEnabled && auth) await signOut(auth);
+  showScreen("screenAuth");
+};
+
+function updateStatsUI() {
+  const st = profile.stats || { played:0, won:0, playtimeSec:0 };
+  document.getElementById("statsText").textContent = `Played: ${st.played} • Won: ${st.won} • Total Playtime: ${st.playtimeSec}s`;
+}
+
+// ==================== LOBBY & LIVE QR SHARE ====================
+document.getElementById("btnOpenJoin").onclick = () => {
+  const jb = document.getElementById("joinBox");
+  jb.style.display = jb.style.display === "none" ? "block" : "none";
+};
+document.getElementById("btnOpenCreate").onclick = () => {
+  const cd = document.getElementById("createDrawer");
+  cd.style.display = cd.style.display === "none" ? "block" : "none";
+};
+
+function randomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+document.getElementById("btnCreateAndJoin").onclick = async () => {
+  if (!cloudEnabled || !currentUser) {
+    activateOfflineMode(profile.username || "Bibhu");
+    return;
+  }
+  const code = randomCode();
+  const me = {
+    uid: currentUser.uid,
+    name: profile.username,
+    cash: 15000,
+    lapsCompleted: 0,
+    tradesThisLap: 0,
+    tradesCompleted: 0,
+    legacyId: parseInt(document.getElementById("lobbyLegacySelect").value, 10) || 7,
+    taskId: parseInt(document.getElementById("lobbyTaskSelect").value, 10) || 1,
+    taskDone: false,
+    msmeUsed: 0,
+    loans: []
+  };
+  await setDoc(doc(db, "bet_rooms", code), {
+    code,
+    hostUid: currentUser.uid,
+    status: "LOBBY",
+    players: { [currentUser.uid]: me },
+    props: {},
+    contract: null,
+    pendingEvent: null,
+    txs: [{ id: String(Date.now()), text: `${me.name} created Room #${code} (₹15,000 capital).`, time: nowTime() }],
+    createdAt: serverTimestamp()
+  });
+  await setDoc(doc(db, "bet_users", currentUser.uid), { activeRoomId: code }, { merge: true });
+  subscribeToRoom(code);
+};
+
+document.getElementById("btnConfirmJoin").onclick = async () => {
+  const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+  if (code.length < 4) { setMsg("homeStatus", "Enter a valid 4-character room code."); return; }
+  await joinRoomByCode(code);
+};
+
+async function joinRoomByCode(code) {
+  if (!cloudEnabled || !currentUser) {
+    setMsg("homeStatus", "Connect Firebase Live Config first to join an online room.");
+    return;
+  }
+  const ref = doc(db, "bet_rooms", code);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) { setMsg("homeStatus", `Room #${code} not found.`); return; }
+  const data = snap.data();
+  const alreadyIn = data.players && data.players[currentUser.uid];
+  if (data.status !== "LOBBY" && !alreadyIn) {
+    setMsg("homeStatus", "Game has already started — room is locked.");
+    return;
+  }
+  if (!alreadyIn) {
+    await updateDoc(ref, {
+      [`players.${currentUser.uid}`]: {
+        uid: currentUser.uid,
+        name: profile.username,
+        cash: 15000,
+        lapsCompleted: 0,
+        tradesThisLap: 0,
+        tradesCompleted: 0,
+        legacyId: parseInt(document.getElementById("lobbyLegacySelect").value, 10) || 7,
+        taskId: parseInt(document.getElementById("lobbyTaskSelect").value, 10) || 1,
+        taskDone: false,
+        msmeUsed: 0,
+        loans: []
+      },
+      txs: arrayUnion({ id: String(Date.now()), text: `${profile.username} joined the room.`, time: nowTime() })
+    });
+  }
+  await setDoc(doc(db, "bet_users", currentUser.uid), { activeRoomId: code }, { merge: true });
+  subscribeToRoom(code);
+}
+
+function subscribeToRoom(code) {
+  if (unsubRoom) unsubRoom();
+  currentRoomId = code;
+  unsubRoom = onSnapshot(doc(db, "bet_rooms", code), (snap) => {
+    if (!snap.exists()) { showScreen("screenHome"); return; }
+    roomData = snap.data();
+    if (roomData.status === "LOBBY") {
+      renderLobby();
+      showScreen("screenLobby");
+    } else if (roomData.status === "PLAYING") {
+      enterGameScreen();
+    }
+  });
+}
+
+function buildInviteLink(code) {
+  const customBase = (localStorage.getItem("bet_public_host_url") || "").trim();
+  let base = customBase || window.location.href.split("#")[0].split("?")[0];
+  const isPrivate = base.startsWith("file://") || base.includes("localhost") || base.includes("googleusercontent.com");
+  document.getElementById("localUrlWarning").style.display = isPrivate ? "block" : "none";
+
+  let hash = `game=${encodeURIComponent(code)}`;
+  if (activeFirebaseCfg) {
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(activeFirebaseCfg))));
+    hash += `&cfg=${encodeURIComponent(b64)}`;
+  }
+  return `${base}#${hash}`;
+}
+
+document.getElementById("btnApplyHostUrl").onclick = () => {
+  const val = document.getElementById("publicHostUrlInput").value.trim();
+  localStorage.setItem("bet_public_host_url", val);
+  renderLobby();
+};
+
+function renderLobby() {
+  if (!roomData) return;
+  document.getElementById("lobbyCodeTitle").textContent = `Game #${roomData.code}`;
+  const isHost = currentUser && roomData.hostUid === currentUser.uid;
+  document.getElementById("lobbyRoleBadge").textContent = isHost ? "Host" : "Player";
+  document.getElementById("btnStartGame").style.display = isHost ? "flex" : "none";
+
+  const link = buildInviteLink(roomData.code);
+  document.getElementById("inviteUrlPreview").textContent = `${window.location.href.split("#")[0].split("?")[0]}#game=${roomData.code}`;
+  const qrBox = document.getElementById("qrBox");
+  qrBox.innerHTML = "";
+  if (typeof QRCode !== "undefined") {
+    new QRCode(qrBox, { text: link, width: 156, height: 156 });
+  }
+
+  const players = Object.values(roomData.players || {});
+  document.getElementById("lobbyPlayersList").innerHTML = players.map(p =>
+    `<div class="target-row">
+      <span><strong>${p.name}</strong> <span class="pill-tag">Legacy #${p.legacyId}</span> <span class="pill-tag pill-gold">Task #${p.taskId}</span></span>
+      <span style="color:var(--gold-soft);">₹${p.cash.toLocaleString()}</span>
+    </div>`
+  ).join("");
+}
+
+document.getElementById("lobbyLegacySelect").onchange = async (e) => {
+  if (cloudEnabled && currentUser && currentRoomId && roomData?.status === "LOBBY") {
+    await updateDoc(doc(db, "bet_rooms", currentRoomId), { [`players.${currentUser.uid}.legacyId`]: parseInt(e.target.value, 10) });
+  }
+};
+document.getElementById("lobbyTaskSelect").onchange = async (e) => {
+  if (cloudEnabled && currentUser && currentRoomId && roomData?.status === "LOBBY") {
+    await updateDoc(doc(db, "bet_rooms", currentRoomId), { [`players.${currentUser.uid}.taskId`]: parseInt(e.target.value, 10) });
+  }
+};
+
+document.getElementById("btnShareLink").onclick = async () => {
+  const link = buildInviteLink(currentRoomId);
+  if (navigator.share) {
+    try { await navigator.share({ title:"Bharat Empire Tycoon Room", text:`Join Room #${currentRoomId}`, url: link }); return; } catch (_) {}
+  }
+  try { await navigator.clipboard.writeText(link); setMsg("lobbyStatus", "Invite link (with live database config) copied!", true); }
+  catch (_) { setMsg("lobbyStatus", link, true); }
+};
+
+document.getElementById("btnLeaveLobby").onclick = async () => {
+  if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+  if (cloudEnabled && currentUser && currentRoomId) {
+    await updateDoc(doc(db, "bet_rooms", currentRoomId), { [`players.${currentUser.uid}`]: deleteField() }).catch(()=>{});
+    await setDoc(doc(db, "bet_users", currentUser.uid), { activeRoomId: null }, { merge: true }).catch(()=>{});
+  }
+  showScreen("screenHome");
+};
+
+document.getElementById("btnStartGame").onclick = async () => {
+  if (!cloudEnabled || !currentUser || !currentRoomId) return;
+  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
+    status: "PLAYING",
+    txs: arrayUnion({ id: String(Date.now()), text: "Host started the match — room locked to new joins!", time: nowTime() })
+  });
+};
+
+function openReconnectModal(roomCode, status) {
+  const box = document.getElementById("modalContent");
+  box.innerHTML = `
+    <div style="text-align:center;">
+      <div style="font-size:1.8rem;">&#9888;&#65039;</div>
+      <h3>You are still connected to Game #${roomCode}</h3>
+      <p style="font-size:0.82rem; color:var(--muted);">Status: ${status}</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" id="btnJoinBack">Join back</button>
+        <button class="btn btn-red" id="btnQuitBankrupt">Quit (go bankrupt)</button>
+      </div>
+    </div>`;
+  document.getElementById("modalBackdrop").classList.add("open");
+  document.getElementById("btnJoinBack").onclick = () => {
+    document.getElementById("modalBackdrop").classList.remove("open");
+    subscribeToRoom(roomCode);
+  };
+  document.getElementById("btnQuitBankrupt").onclick = async () => {
+    document.getElementById("modalBackdrop").classList.remove("open");
+    await setDoc(doc(db, "bet_users", currentUser.uid), { activeRoomId: null }, { merge: true });
+    showScreen("screenHome");
+  };
+}
+
+// ==================== PURE ECONOMY & RULEBOOK HELPERS ====================
+function nowTime() { return new Date().toTimeString().slice(0, 8); }
+
+function getCompleteSetsFromProps(props, uid) {
+  return ["Blue", "Orange", "Red", "Green"].filter(setName => {
+    const setCities = PROPERTIES.filter(p => p.cat === "City" && p.set === setName);
+    return setCities.every(c => props?.[c.id]?.owner === uid);
+  });
+}
+
+function getAllowedTradesPerLap(props, uid) {
+  let allowed = 1;
+  ["Blue", "Orange", "Red", "Green"].forEach(setName => {
+    const setCities = PROPERTIES.filter(p => p.cat === "City" && p.set === setName);
+    const owned = setCities.filter(c => props?.[c.id]?.owner === uid && !props?.[c.id]?.mortgaged);
+    const gdCount = owned.filter(c => props?.[c.id]?.bldg === "Godown").length;
+    const bgCount = owned.filter(c => props?.[c.id]?.bldg === "Bungalow").length;
+    if (gdCount >= 2 || (owned.length === 5 && gdCount > 0 && bgCount > 0 && gdCount + bgCount === 5)) {
+      allowed = 2;
+    }
+  });
+  return allowed;
+}
+
+function calcNetWorthForState(playersMap, props, uid) {
+  const p = playersMap[uid];
+  if (!p) return 0;
+  let nw = Number(p.cash || 0);
+  PROPERTIES.forEach(sp => {
+    const pr = props?.[sp.id];
+    if (pr && pr.owner === uid) {
+      nw += pr.mortgaged ? Math.floor(sp.cost * 0.5) : sp.cost;
+      if (sp.cat === "City") {
+        if (pr.bldg === "Office") nw += (sp.offCost || 0);
+        else if (pr.bldg === "Godown") nw += (sp.offCost || 0) + (sp.gdCost || 0);
+        else if (pr.bldg === "Bungalow") nw += (sp.offCost || 0) + (sp.bgCost || 0);
+      }
+    }
+  });
+  if (p.taskDone) nw += 1500;
+  const debt = (p.loans || []).reduce((sum, l) => sum + Number(l.principal || 0), 0);
+  return nw - debt;
+}
+
+function calcTaxForState(playersMap, props, uid, kind) {
+  const p = playersMap[uid];
+  if (!p) return 0;
+  if (p.taskDone && Number(p.taskId) === 6) return 0; // Task #6 Sovereign Financier
+  const sets = getCompleteSetsFromProps(props, uid);
+  let tax = 0;
+  if (kind === "income") {
+    const c = Number(p.cash || 0);
+    tax = c < 5000 ? 400 : (c <= 10000 ? 800 : 1200);
+    if (Number(p.legacyId) === 9 && c >= 5000) tax += 200;
+  } else {
+    const extraCount = PROPERTIES.filter(sp => sp.cat === "City" && props?.[sp.id]?.owner === uid && !sets.includes(sp.set)).length;
+    if (sets.length === 0) tax = 300;
+    else if (sets.length === 1 && extraCount === 0) tax = 750;
+    else tax = 1200;
+    if (Number(p.legacyId) === 2) tax += 200;
+  }
+  const northUnmort = PROPERTIES.filter(sp => sp.cat === "City" && sp.dir === "North" && props?.[sp.id]?.owner === uid && !props?.[sp.id]?.mortgaged).length;
+  if (northUnmort >= 2) tax = Math.max(100, tax - 200);
+  if (props?.["postoffice"]?.owner === uid && !props?.["postoffice"]?.mortgaged) tax = Math.max(100, tax - 250);
+  if (Number(p.legacyId) === 10) tax = Math.max(100, Math.round((tax / 2) / 50) * 50);
+  return tax;
+}
+
+// ==================== ATOMIC MUTATION ENGINE ====================
+async function mutateRoom(fn, logText, logType="") {
+  if (offlineMode) {
+    const pMap = getPlayersMap();
+    const proxyData = { ...roomData, players: pMap };
+    fn(proxyData);
+    roomData = proxyData;
+    offlinePlayers = Object.values(proxyData.players);
+    if (logText) {
+      roomData.txs = [{ id: String(Date.now()), text: logText, time: nowTime(), type: logType }, ...(roomData.txs || [])].slice(0, 100);
+    }
+    renderGame();
+    return;
+  }
+  const ref = doc(db, "bet_rooms", currentRoomId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error("Room missing.");
+    const data = snap.data();
+    fn(data);
+    if (logText) {
+      data.txs = [{ id: String(Date.now()) + "_" + Math.random().toString(36).slice(2,6), text: logText, time: nowTime(), type: logType }, ...(data.txs || [])].slice(0, 100);
+    }
+    tx.set(ref, data);
+  });
+}
+
+// ==================== BHARAT HQ & EXPRESS FLIGHT ====================
+async function processBharatHq(mode) {
+  // mode: "pass" | "land" | "express"
+  const uid = getEffectiveUid();
+  if (!uid) return;
+  let msg = "";
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    if (!p) return;
+    p.lapsCompleted = Number(p.lapsCompleted || 0) + 1;
+    p.tradesThisLap = 0; // Reset lap trade counter
+
+    let salary = (p.taskDone && Number(p.taskId) === 5) ? 2000 : 1600;
+    const props = data.props || {};
+    if (props["railway"]?.owner === uid && !props["railway"]?.mortgaged && props["transport"]?.owner !== uid) {
+      salary += 200; // Solo Railway +₹200 bonus (applies on Pass, Land, and Express Flight!)
+    }
+    const exactBonus = mode === "land" ? 400 : 0; // Only regular exact landing gets +₹400
+
+    const compSets = getCompleteSetsFromProps(props, uid);
+    let holdTax = 0;
+    if (compSets.length >= 1) {
+      const extras = PROPERTIES.filter(sp => sp.cat === "City" && props[sp.id]?.owner === uid && !compSets.includes(sp.set));
+      extras.forEach(ec => { holdTax += props[ec.id]?.mortgaged ? 300 : 200; });
+    }
+
+    p.cash = Number(p.cash || 0) + salary + exactBonus - holdTax;
+    (p.loans || []).forEach(l => { l.turnsLeft = Math.max(0, Number(l.turnsLeft || 1) - 1); });
+
+    if (data.contract && data.contract.active) {
+      data.contract.crossedUids = data.contract.crossedUids || [];
+      if (!data.contract.crossedUids.includes(uid)) data.contract.crossedUids.push(uid);
+      const activeUids = Object.keys(data.players);
+      if (activeUids.every(u => data.contract.crossedUids.includes(u))) {
+        data.contract.active = false;
+        msg += ` [Spice Market "${data.contract.title}" ended — all players crossed Bharat HQ!]`;
+      }
+    }
+
+    const label = mode === "land" ? "LANDED ON Bharat HQ (+₹400 exact bonus + 1 bonus trade)" : (mode === "express" ? "took Express Flight to Bharat HQ" : "passed Bharat HQ");
+    msg = `${p.name} ${label} (Lap #${p.lapsCompleted}): +₹${(salary + exactBonus).toLocaleString()}${holdTax ? ` − ₹${holdTax} Conglomerate Holding Tax` : ""}.${msg}`;
+  }, msg, "alert");
+  setMsg("bankStatus", msg, true);
+}
+
+document.getElementById("btnPassHq").onclick = () => processBharatHq("pass");
+document.getElementById("btnLandHq").onclick = () => processBharatHq("land");
+document.getElementById("btnExpressFlightHq").onclick = () => processBharatHq("express");
+
+// ==================== DIRECT CASH TRANSFERS ====================
+window.addChip = (val) => {
+  const inp = document.getElementById("transferAmountInput");
+  inp.value = (parseInt(inp.value || "0", 10) || 0) + val;
+};
+
+document.getElementById("btnSendMoney").onclick = async () => {
+  const uid = getEffectiveUid();
+  const amt = parseInt(document.getElementById("transferAmountInput").value, 10);
+  if (!amt || amt <= 0) { setMsg("bankStatus", "Enter a valid rupee amount."); return; }
+  let msg = "";
+  await mutateRoom((data) => {
+    const sender = data.players[uid];
+    if (!sender || sender.cash < amt) throw new Error("Insufficient cash balance.");
+    sender.cash -= amt;
+    if (selectedPayUid === "BANK") {
+      msg = `${sender.name} paid ₹${amt.toLocaleString()} to the Bank.`;
+    } else {
+      const rec = data.players[selectedPayUid];
+      if (!rec) throw new Error("Recipient not found.");
+      rec.cash = Number(rec.cash || 0) + amt;
+      msg = `${sender.name} transferred ₹${amt.toLocaleString()} to ${rec.name}.`;
+    }
+  }, msg).then(() => {
+    document.getElementById("transferAmountInput").value = "";
+    setMsg("bankStatus", "Payment completed!", true);
+  }).catch(e => setMsg("bankStatus", e.message));
+};
+
+document.getElementById("btnReceiveBank").onclick = async () => {
+  const uid = getEffectiveUid();
+  const amt = parseInt(document.getElementById("transferAmountInput").value, 10);
+  if (!amt || amt <= 0) { setMsg("bankStatus", "Enter a valid rupee amount."); return; }
+  let msg = "";
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    p.cash = Number(p.cash || 0) + amt;
+    msg = `${p.name} collected ₹${amt.toLocaleString()} from the Bank.`;
+  }, msg).then(() => {
+    document.getElementById("transferAmountInput").value = "";
+    setMsg("bankStatus", "Credited from Bank!", true);
+  }).catch(e => setMsg("bankStatus", e.message));
+};
+
+// ==================== PLAYER-TO-PLAYER ASSET + CASH TRADE SYSTEM ====================
+function executeApprovedTrade(data, tr) {
+  const pA = data.players[tr.fromUid];
+  const pB = data.players[tr.toUid];
+  if (!pA || !pB) throw new Error("Trade player missing.");
+  if (pA.cash < tr.giveCash) throw new Error(`${pA.name} lacks ₹${tr.giveCash} cash.`);
+  if (pB.cash < tr.receiveCash) throw new Error(`${pB.name} lacks ₹${tr.receiveCash} cash.`);
+
+  data.props = data.props || {};
+  // Verify ownership & no buildings on traded color sets
+  for (const id of tr.giveProps) {
+    if (data.props[id]?.owner !== tr.fromUid) throw new Error(`${pA.name} no longer owns ${id}.`);
+    const sp = PROPERTIES.find(x => x.id === id);
+    if (sp?.cat === "City") {
+      const hasBldgInSet = PROPERTIES.filter(x => x.cat === "City" && x.set === sp.set).some(c => data.props[c.id]?.bldg && data.props[c.id]?.bldg !== "None");
+      if (hasBldgInSet) throw new Error(`Clear buildings on ${sp.set} set before trading ${sp.name}.`);
+    }
+  }
+  for (const id of tr.receiveProps) {
+    if (data.props[id]?.owner !== tr.toUid) throw new Error(`${pB.name} no longer owns ${id}.`);
+    const sp = PROPERTIES.find(x => x.id === id);
+    if (sp?.cat === "City") {
+      const hasBldgInSet = PROPERTIES.filter(x => x.cat === "City" && x.set === sp.set).some(c => data.props[c.id]?.bldg && data.props[c.id]?.bldg !== "None");
+      if (hasBldgInSet) throw new Error(`Clear buildings on ${sp.set} set before trading ${sp.name}.`);
+    }
+  }
+
+  const prevSetsA = getCompleteSetsFromProps(data.props, tr.fromUid);
+  const prevSetsB = getCompleteSetsFromProps(data.props, tr.toUid);
+
+  // Transfer deeds & cash
+  tr.giveProps.forEach(id => { data.props[id].owner = tr.toUid; });
+  tr.receiveProps.forEach(id => { data.props[id].owner = tr.fromUid; });
+  pA.cash = pA.cash - tr.giveCash + tr.receiveCash;
+  pB.cash = pB.cash - tr.receiveCash + tr.giveCash;
+
+  // Deal Dividend (+₹250 each if at least 1 deed traded; +₹500/+₹250 on Dalal Brokerage Opt 1)
+  let divNote = "";
+  const totalDeeds = tr.giveProps.length + tr.receiveProps.length;
+  if (totalDeeds > 0) {
+    let divA = tr.tradeType === "brokerage" ? 500 : (Number(pA.legacyId) === 4 ? 400 : 250);
+    let divB = Number(pB.legacyId) === 4 ? 400 : 250;
+    if (pA.taskDone && Number(pA.taskId) === 4) divA += 500;
+    if (pB.taskDone && Number(pB.taskId) === 4) divB += 500;
+    pA.cash += divA;
+    pB.cash += divB;
+    divNote = ` [Deal Dividend: +₹${divA} ${pA.name}, +₹${divB} ${pB.name}]`;
+  }
+
+  // Check 5-Set Completion Bonus (+₹500 + 1 Free Office on newly completed set)
+  const newSetsA = getCompleteSetsFromProps(data.props, tr.fromUid).filter(s => !prevSetsA.includes(s));
+  const newSetsB = getCompleteSetsFromProps(data.props, tr.toUid).filter(s => !prevSetsB.includes(s));
+  newSetsA.forEach(s => {
+    pA.cash += 500;
+    const firstCity = PROPERTIES.find(x => x.cat === "City" && x.set === s);
+    if (firstCity && !data.props[firstCity.id].mortgaged && data.props[firstCity.id].bldg === "None") {
+      data.props[firstCity.id].bldg = "Office";
+    }
+    divNote += ` [${pA.name} completed ${s} Set via trade: +₹500 & 1 Free Office!]`;
+  });
+  newSetsB.forEach(s => {
+    pB.cash += 500;
+    const firstCity = PROPERTIES.find(x => x.cat === "City" && x.set === s);
+    if (firstCity && !data.props[firstCity.id].mortgaged && data.props[firstCity.id].bldg === "None") {
+      data.props[firstCity.id].bldg = "Office";
+    }
+    divNote += ` [${pB.name} completed ${s} Set via trade: +₹500 & 1 Free Office!]`;
+  });
+
+  if (tr.tradeType === "standard") {
+    pA.tradesThisLap = Number(pA.tradesThisLap || 0) + 1;
+  }
+  pA.tradesCompleted = Number(pA.tradesCompleted || 0) + 1;
+  pB.tradesCompleted = Number(pB.tradesCompleted || 0) + 1;
+
+  const giveNames = tr.giveProps.map(id => PROPERTIES.find(x => x.id === id)?.name || id);
+  const recNames = tr.receiveProps.map(id => PROPERTIES.find(x => x.id === id)?.name || id);
+  return `🤝 TRADE COMPLETED: ${pA.name} gave [${[...giveNames, tr.giveCash ? "₹"+tr.giveCash : ""].filter(Boolean).join(", ") || "Nothing"}] to ${pB.name} for [${[...recNames, tr.receiveCash ? "₹"+tr.receiveCash : ""].filter(Boolean).join(", ") || "Nothing"}].${divNote}`;
+}
+
+document.getElementById("btnProposeTrade").onclick = async () => {
+  const uid = getEffectiveUid();
+  const partnerUid = document.getElementById("tradePartnerSelect").value;
+  if (!partnerUid) { setMsg("tradeStatus", "No trade partner available."); return; }
+
+  const giveProps = Array.from(document.querySelectorAll(".chk-give-prop:checked")).map(el => el.value);
+  const receiveProps = Array.from(document.querySelectorAll(".chk-rec-prop:checked")).map(el => el.value);
+  const giveCash = Math.max(0, parseInt(document.getElementById("tradeGiveCash").value || "0", 10) || 0);
+  const receiveCash = Math.max(0, parseInt(document.getElementById("tradeReceiveCash").value || "0", 10) || 0);
+  const tradeType = document.getElementById("tradeTypeSelect").value;
+
+  if (giveProps.length === 0 && receiveProps.length === 0 && giveCash === 0 && receiveCash === 0) {
+    setMsg("tradeStatus", "Select at least one property or rupee amount to trade.");
+    return;
+  }
+
+  const pMap = getPlayersMap();
+  const me = pMap[uid];
+  const partner = pMap[partnerUid];
+  const allowed = getAllowedTradesPerLap(roomData.props || {}, uid);
+  if (tradeType === "standard" && Number(me.tradesThisLap || 0) >= allowed) {
+    setMsg("tradeStatus", `You already used ${me.tradesThisLap}/${allowed} standard trade(s) this lap. Use Bonus Trade or pass Bharat HQ.`);
+    return;
+  }
+
+  const tradePayload = {
+    kind: "trade",
+    id: "tr_" + Date.now(),
+    fromUid: uid,
+    fromName: me.name,
+    toUid: partnerUid,
+    toName: partner.name,
+    giveProps,
+    receiveProps,
+    giveCash,
+    receiveCash,
+    tradeType
+  };
+
+  if (offlineMode) {
+    let summary = "";
+    await mutateRoom((data) => { summary = executeApprovedTrade(data, tradePayload); }, summary, "alert");
+    setMsg("tradeStatus", "Offline trade executed!", true);
+    return;
+  }
+
+  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
+    pendingEvent: tradePayload,
+    txs: arrayUnion({ id: String(Date.now()), text: `${me.name} sent a Trade Proposal to ${partner.name}...`, time: nowTime(), type: "alert" })
+  });
+  setMsg("tradeStatus", `Trade proposal sent to ${partner.name} for confirmation!`, true);
+};
+
+// ==================== BLIND SECRET EMPIRE TASK & CONSENSUS APPROVAL ====================
+document.getElementById("btnToggleTaskSwap").onclick = () => {
+  const box = document.getElementById("taskSwapDrawer");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+};
+
+document.getElementById("btnProposeTaskComplete").onclick = async () => {
+  const uid = getEffectiveUid();
+  const pMap = getPlayersMap();
+  const me = pMap[uid];
+  if (!me || me.taskDone) return;
+
+  const claimPayload = {
+    kind: "task_complete",
+    id: "tc_" + Date.now(),
+    claimantUid: uid,
+    claimantName: me.name,
+    taskId: me.taskId,
+    votes: { [uid]: "yes" },
+    totalPlayers: Object.keys(pMap).length
+  };
+
+  if (offlineMode) {
+    await mutateRoom((data) => {
+      data.players[uid].taskDone = true;
+      data.players[uid].cash += 2500;
+    }, `🏆 EMPIRE TASK #${me.taskId} VERIFIED COMPLETE by ${me.name}! (+₹2,500 Cash & +₹1,500 Net Worth)`, "alert");
+    return;
+  }
+
+  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
+    pendingEvent: claimPayload,
+    txs: arrayUnion({ id: String(Date.now()), text: `${me.name} proposed completion of Secret Empire Task #${me.taskId} — waiting for table confirmation!`, time: nowTime(), type: "alert" })
+  });
+};
+
+document.getElementById("btnProposeTaskSwap").onclick = async () => {
+  const uid = getEffectiveUid();
+  const pMap = getPlayersMap();
+  const me = pMap[uid];
+  const newTaskId = parseInt(document.getElementById("swapTaskNumberSelect").value, 10);
+  const payFee = document.getElementById("chkPaySwapFee").checked;
+  if (payFee && me.cash < 500) { alert("Insufficient cash for ₹500 swap fee."); return; }
+
+  const swapPayload = {
+    kind: "task_swap",
+    id: "ts_" + Date.now(),
+    claimantUid: uid,
+    claimantName: me.name,
+    oldTaskId: me.taskId,
+    newTaskId,
+    payFee,
+    votes: { [uid]: "yes" },
+    totalPlayers: Object.keys(pMap).length
+  };
+
+  if (offlineMode) {
+    await mutateRoom((data) => {
+      if (payFee) data.players[uid].cash -= 500;
+      data.players[uid].taskId = newTaskId;
+      data.players[uid].taskDone = false;
+    }, `🔄 ${me.name} swapped Secret Empire Task #${me.taskId} -> Task #${newTaskId}${payFee ? " (−₹500 swap fee)" : ""}.`, "alert");
+    document.getElementById("taskSwapDrawer").style.display = "none";
+    return;
+  }
+
+  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
+    pendingEvent: swapPayload,
+    txs: arrayUnion({ id: String(Date.now()), text: `${me.name} requested table confirmation to swap Secret Task #${me.taskId} -> Task #${newTaskId}.`, time: nowTime(), type: "alert" })
+  });
+  document.getElementById("taskSwapDrawer").style.display = "none";
+};
+
+// ==================== BUY DEEDS, BUILD, MORTGAGE, SPICE MARKET & LOANS ====================
+window.buyProperty = async (propId) => {
+  const uid = getEffectiveUid();
+  const sp = PROPERTIES.find(x => x.id === propId);
+  if (!sp) return;
+  let msg = "";
+  await mutateRoom((data) => {
+    data.props = data.props || {};
+    if (data.props[propId]?.owner) throw new Error(`${sp.name} is already owned.`);
+    const p = data.players[uid];
+    if (p.cash < sp.cost) throw new Error(`Need ₹${sp.cost.toLocaleString()} to buy ${sp.name}.`);
+    p.cash -= sp.cost;
+    data.props[propId] = { owner: uid, bldg: "None", mortgaged: false };
+    msg = `🏙️ ${p.name} bought ${sp.name} (${sp.set} • ${sp.dir}) for ₹${sp.cost.toLocaleString()}.`;
+  }, msg, "alert").catch(e => alert(e.message));
+};
+
+window.actionDeed = async (propId, act) => {
+  const uid = getEffectiveUid();
+  const sp = PROPERTIES.find(x => x.id === propId);
+  let msg = "";
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    const pr = data.props[propId];
+    if (!pr || pr.owner !== uid) throw new Error("You do not own this deed.");
+    const setCities = PROPERTIES.filter(x => x.cat === "City" && x.set === sp.set);
+    const unmortInSet = setCities.filter(x => data.props[x.id]?.owner === uid && !data.props[x.id]?.mortgaged).length;
+
+    if (act === "office") {
+      if (unmortInSet < 4) throw new Error("Need 4+ unmortgaged cities in this set to build Offices.");
+      if (pr.bldg !== "None") throw new Error("Already built.");
+      if (p.cash < sp.offCost) throw new Error("Insufficient cash.");
+      p.cash -= sp.offCost; pr.bldg = "Office";
+      msg = `🏢 ${p.name} built an Office on ${sp.name} (₹${sp.offCost.toLocaleString()}).`;
+    } else if (act === "godown") {
+      if (unmortInSet < 5) throw new Error("Need all 5 unmortgaged cities in set to build Godowns.");
+      if (pr.bldg !== "Office") throw new Error("Build an Office first.");
+      if (p.cash < sp.gdCost) throw new Error("Insufficient cash.");
+      p.cash -= sp.gdCost; pr.bldg = "Godown";
+      const firstGodown = !setCities.some(x => x.id !== propId && data.props[x.id]?.bldg === "Godown");
+      msg = `🏭 ${p.name} built a Godown on ${sp.name} (₹${sp.gdCost.toLocaleString()})${firstGodown ? " [💥 CHAOS SYSTEM TRIGGERED FOR " + sp.set.toUpperCase() + " SET!]" : ""}.`;
+    } else if (act === "bungalow") {
+      const isConv = pr.bldg === "Godown";
+      const cost = isConv ? (Number(p.legacyId) === 9 ? 100 : (sp.bgCost - sp.gdCost)) : (Number(p.legacyId) === 9 ? sp.gdCost : sp.bgCost);
+      if (!isConv && pr.bldg !== "Office") throw new Error("Build an Office first.");
+      if (p.cash < cost) throw new Error("Insufficient cash.");
+      p.cash -= cost; pr.bldg = "Bungalow";
+      msg = `🏰 ${p.name} ${isConv ? "converted Godown to Bungalow" : "built a Bungalow"} on ${sp.name} (₹${cost.toLocaleString()}).`;
+    } else if (act === "mort") {
+      if (pr.bldg !== "None") throw new Error("Clear buildings before mortgaging.");
+      pr.mortgaged = true; p.cash += sp.mort;
+      msg = `🔒 ${p.name} mortgaged ${sp.name} (+₹${sp.mort.toLocaleString()}).`;
+    } else if (act === "unmort") {
+      const fee = sp.unmort + (Number(p.legacyId) === 3 ? 150 : 0);
+      if (p.cash < fee) throw new Error("Insufficient cash to unmortgage.");
+      p.cash -= fee; pr.mortgaged = false;
+      msg = `🔓 ${p.name} unmortgaged ${sp.name} (₹${fee.toLocaleString()}).`;
+    }
+  }, msg, "alert").catch(e => alert(e.message));
+};
+
+document.getElementById("btnGrantBonusTrade").onclick = async () => {
+  const uid = getEffectiveUid();
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    p.tradesThisLap = Math.max(-1, Number(p.tradesThisLap || 0) - 1);
+  }, `🎟️ ${getPlayersMap()[uid]?.name} gained +1 Bonus Trade slot.`, "alert");
+};
+
+// Spice Market Consensus Vote
+document.getElementById("btnRequestContract").onclick = async () => {
+  const uid = getEffectiveUid();
+  const key = document.getElementById("spiceContractSelect").value;
+  const c = SPICE_CONTRACTS.find(x => x.key === key) || SPICE_CONTRACTS[0];
+  if (offlineMode) {
+    await mutateRoom((data) => {
+      data.contract = { active:true, key:c.key, title:c.title, desc:c.desc, crossedUids:[] };
+    }, `🌶️ Spice Market ACTIVATED: ${c.title} (${c.desc})`, "alert");
+    return;
+  }
+  const pMap = roomData.players || {};
+  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
+    pendingEvent: {
+      kind: "spice_market",
+      id: "sm_" + Date.now(),
+      requesterUid: uid,
+      requesterName: pMap[uid]?.name || "Player",
+      contractKey: c.key,
+      title: c.title,
+      desc: c.desc,
+      votes: { [uid]: "yes" },
+      totalPlayers: Object.keys(pMap).length
+    }
+  });
+};
+
+async function stopContractNow() {
+  await mutateRoom((data) => {
+    if (data.contract) data.contract.active = false;
+    data.pendingEvent = null;
+  }, "Active Spice Market Contract manually stopped.", "danger");
+}
+document.getElementById("btnStopContractTop").onclick = stopContractNow;
+document.getElementById("btnStopContractTab").onclick = stopContractNow;
+
+// Unified Consensus Handler (Trades, Task Completion, Task Swap, Spice Market)
+function checkPendingEvents() {
+  if (!roomData || !roomData.pendingEvent || offlineMode) return;
+  const ev = roomData.pendingEvent;
+  const uid = getEffectiveUid();
+  const isHost = roomData.hostUid === uid;
+
+  // 1. Player-to-Player Trade Proposal
+  if (ev.kind === "trade") {
+    if (ev.toUid === uid && handledEventKey !== ev.id) {
+      const giveNames = ev.giveProps.map(id => PROPERTIES.find(x => x.id === id)?.name || id);
+      const recNames = ev.receiveProps.map(id => PROPERTIES.find(x => x.id === id)?.name || id);
+      const box = document.getElementById("modalContent");
+      box.innerHTML = `
+        <h3>🤝 Incoming Trade Proposal</h3>
+        <p style="font-size:0.84rem;"><strong>${ev.fromName}</strong> proposes a trade with you:</p>
+        <div class="prop-card">
+          <div><strong style="color:#6EE7B7;">You Receive:</strong> ${[...giveNames, ev.giveCash ? "₹"+ev.giveCash : ""].filter(Boolean).join(", ") || "Nothing"}</div>
+          <div style="margin-top:4px;"><strong style="color:#FCA5A5;">You Give:</strong> ${[...recNames, ev.receiveCash ? "₹"+ev.receiveCash : ""].filter(Boolean).join(", ") || "Nothing"}</div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+          <button class="btn btn-green" id="btnAcceptTrade">Confirm &amp; Execute</button>
+          <button class="btn btn-red" id="btnRejectTrade">Reject Trade</button>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+      document.getElementById("btnAcceptTrade").onclick = async () => {
+        handledEventKey = ev.id;
+        document.getElementById("modalBackdrop").classList.remove("open");
+        let logTxt = "";
+        await mutateRoom((data) => {
+          logTxt = executeApprovedTrade(data, ev);
+          data.pendingEvent = null;
+        }, logTxt, "alert").catch(e => alert(e.message));
+      };
+      document.getElementById("btnRejectTrade").onclick = async () => {
+        handledEventKey = ev.id;
+        document.getElementById("modalBackdrop").classList.remove("open");
+        await mutateRoom((data) => {
+          const fromP = data.players[ev.fromUid];
+          const toP = data.players[ev.toUid];
+          let penaltyTxt = "";
+          if (fromP && Number(fromP.legacyId) === 4 && toP && toP.cash >= 100) {
+            toP.cash -= 100; fromP.cash += 100;
+            penaltyTxt = ` (${toP.name} paid ₹100 Trade Magnate #4 rejection fee)`;
+          }
+          data.pendingEvent = null;
+        }, `${ev.toName} rejected ${ev.fromName}'s trade proposal.`, "danger");
+      };
+    }
+    return;
+  }
+
+  // 2. Consensus Votes (Task Completion, Task Swap, Spice Market)
+  const votes = ev.votes || {};
+  const vals = Object.values(votes);
+  if (vals.includes("no") && isHost && handledEventKey !== ev.id) {
+    handledEventKey = ev.id;
+    updateDoc(doc(db, "bet_rooms", currentRoomId), {
+      pendingEvent: null,
+      txs: arrayUnion({ id: String(Date.now()), text: `❌ Table REJECTED ${ev.claimantName || ev.requesterName}'s request (${ev.kind}).`, time: nowTime(), type: "danger" })
+    });
+    return;
+  }
+  if (vals.length >= ev.totalPlayers && vals.every(x => x === "yes") && isHost && handledEventKey !== ev.id) {
+    handledEventKey = ev.id;
+    if (ev.kind === "task_complete") {
+      mutateRoom((data) => {
+        const p = data.players[ev.claimantUid];
+        if (p) { p.taskDone = true; p.cash = Number(p.cash || 0) + 2500; }
+        data.pendingEvent = null;
+      }, `🏆 EMPIRE TASK #${ev.taskId} CONFIRMED BY TABLE! ${ev.claimantName} gained +₹2,500 Cash & +₹1,500 Net Worth.`, "alert");
+    } else if (ev.kind === "task_swap") {
+      mutateRoom((data) => {
+        const p = data.players[ev.claimantUid];
+        if (p) {
+          if (ev.payFee) p.cash = Math.max(0, Number(p.cash || 0) - 500);
+          p.taskId = ev.newTaskId;
+          p.taskDone = false;
+        }
+        data.pendingEvent = null;
+      }, `🔄 TABLE CONFIRMED: ${ev.claimantName} swapped Secret Empire Task #${ev.oldTaskId} -> Task #${ev.newTaskId}${ev.payFee ? " (−₹500)" : ""}.`, "alert");
+    } else if (ev.kind === "spice_market") {
+      mutateRoom((data) => {
+        data.pendingEvent = null;
+        data.contract = { active:true, key:ev.contractKey, title:ev.title, desc:ev.desc, crossedUids:[] };
+      }, `🌶️ Spice Market APPROVED & ACTIVE: ${ev.title} (${ev.desc})`, "alert");
+    }
+    return;
+  }
+
+  // Prompt current player if they haven't voted yet
+  if (!votes[uid] && handledEventKey !== ev.id) {
+    const box = document.getElementById("modalContent");
+    let title = "Table Confirmation Required";
+    let body = "";
+    if (ev.kind === "task_complete") {
+      title = "🏆 Verify Secret Empire Task Completion";
+      body = `<p style="font-size:0.84rem;"><strong>${ev.claimantName}</strong> claims they completed <strong>Secret Empire Task #${ev.taskId}</strong> (+₹2,500 Cash + ₹1,500 NW).</p><p style="font-size:0.78rem; color:var(--gold-soft);">Inspect their physical Task Card #${ev.taskId} and board state before confirming!</p>`;
+    } else if (ev.kind === "task_swap") {
+      title = "🔄 Confirm Secret Empire Task Swap";
+      body = `<p style="font-size:0.84rem;"><strong>${ev.claimantName}</strong> shuffled and drew physical <strong>Task Card #${ev.newTaskId}</strong> (replacing Task #${ev.oldTaskId}${ev.payFee ? ", paying ₹500 fee" : ""}).</p>`;
+    } else if (ev.kind === "spice_market") {
+      title = "🌶️ Spice Market Consensus Vote";
+      body = `<p style="font-size:0.84rem;"><strong>${ev.requesterName}</strong> wants to activate <strong>${ev.title}</strong> (${ev.desc}).</p>`;
+    }
+    box.innerHTML = `
+      <h3>${title}</h3>${body}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button class="btn btn-green" id="btnVoteYes">Confirm (Yes)</button>
+        <button class="btn btn-red" id="btnVoteNo">Reject (No)</button>
+      </div>`;
+    document.getElementById("modalBackdrop").classList.add("open");
+    document.getElementById("btnVoteYes").onclick = async () => {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      await updateDoc(doc(db, "bet_rooms", currentRoomId), { [`pendingEvent.votes.${uid}`]: "yes" });
+    };
+    document.getElementById("btnVoteNo").onclick = async () => {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      await updateDoc(doc(db, "bet_rooms", currentRoomId), { [`pendingEvent.votes.${uid}`]: "no" });
+    };
+  }
+}
+
+// Loans & Taxes
+document.getElementById("btnTakeStdLoan").onclick = async () => {
+  const uid = getEffectiveUid();
+  const princ = parseInt(document.getElementById("stdLoanSelect").value, 10);
+  let msg = "";
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    p.loans = p.loans || [];
+    const curPrinc = p.loans.reduce((a,l)=>a+l.principal,0);
+    if (p.loans.length >= 2 || curPrinc + princ > 7000) throw new Error("Max 2 active loans & ₹7,000 total principal cap.");
+    const due = Number(p.legacyId) === 2 ? princ : Math.round(princ * 1.1);
+    const turns = princ <= 2000 ? 3 : (princ <= 4000 ? 5 : 7);
+    p.cash += princ;
+    p.loans.push({ id:"L"+Date.now(), label:"Bank Loan", principal:princ, due, turnsLeft:turns });
+    msg = `💳 ${p.name} took a ₹${princ.toLocaleString()} Bank Loan (due ₹${due.toLocaleString()} in ${turns} laps).`;
+  }, msg).catch(e => alert(e.message));
+};
+
+document.getElementById("btnTakeMsmeLoan").onclick = async () => {
+  const uid = getEffectiveUid();
+  let msg = "";
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    p.loans = p.loans || [];
+    const sets = getCompleteSetsFromProps(data.props || {}, uid);
+    if (!(p.cash < 1500 && sets.length === 0 && !p.loans.some(l=>l.isMsme) && Number(p.msmeUsed||0) < 2)) {
+      throw new Error("MSME Revival Loan conditions not met.");
+    }
+    p.cash += 2000;
+    p.msmeUsed = Number(p.msmeUsed || 0) + 1;
+    p.loans.push({ id:"MSME"+Date.now(), label:"MSME Revival (0%)", principal:2000, due:2000, turnsLeft:5, isMsme:true });
+    msg = `🏦 ${p.name} unlocked & took a 0% MSME Revival Loan of ₹2,000 (due in 5 laps, ${p.msmeUsed}/2 used).`;
+  }, msg, "alert").catch(e => alert(e.message));
+};
+
+window.repayLoan = async (loanId) => {
+  const uid = getEffectiveUid();
+  let msg = "";
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    const idx = (p.loans || []).findIndex(l => l.id === loanId);
+    if (idx === -1) return;
+    const loan = p.loans[idx];
+    if (p.cash < loan.due) throw new Error("Insufficient cash to repay loan.");
+    p.cash -= loan.due;
+    p.loans.splice(idx, 1);
+    msg = `✅ ${p.name} repaid ${loan.label} of ₹${loan.due.toLocaleString()}.`;
+  }, msg).catch(e => alert(e.message));
+};
+
+async function payTax(kind) {
+  const uid = getEffectiveUid();
+  const amt = calcTaxForState(getPlayersMap(), roomData.props || {}, uid, kind);
+  let msg = "";
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    if (p.cash < amt) throw new Error(`Insufficient cash for ₹${amt.toLocaleString()} tax.`);
+    p.cash -= amt;
+    msg = `🏛️ ${p.name} paid ${kind === "income" ? "Income Tax (Sp. 5)" : "Sales Tax (Sp. 30)"} of ₹${amt.toLocaleString()}.`;
+  }, msg).catch(e => alert(e.message));
+}
+document.getElementById("btnPayIncomeTax").onclick = () => payTax("income");
+document.getElementById("btnPaySalesTax").onclick = () => payTax("sales");
+
+// ==================== RENDERING ====================
+window.setMarketFilter = (f) => { marketFilter = f; renderMarket(); };
+window.switchTab = (tabId, btn) => {
+  document.querySelectorAll(".game-tab").forEach(t => t.style.display = "none");
+  document.getElementById(tabId).style.display = "block";
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  if (tabId === "tabTrade") renderTradeBuilder();
+};
+window.switchTabByName = (tabId) => {
+  const btn = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+  window.switchTab(tabId, btn);
+};
+
+function enterGameScreen() {
+  showScreen("screenGame");
+  document.getElementById("gameRoomTitle").textContent = `Game #${roomData.code}`;
+  document.getElementById("gamePhaseBadge").textContent = roomData.status;
+  renderGame();
+}
+
+function renderGame() {
+  if (!roomData) return;
+  const uid = getEffectiveUid();
+  const pMap = getPlayersMap();
+  const props = roomData.props || {};
+  const me = pMap[uid];
+  const allPlayers = Object.values(pMap);
+
+  document.getElementById("topPlayerCount").textContent = allPlayers.length;
+
+  // Live Player Strip (Tap any player to inspect profile & start trade)
+  document.getElementById("livePlayerStrip").innerHTML = allPlayers.map(pl => {
+    const ownedCnt = PROPERTIES.filter(sp => props[sp.id]?.owner === pl.uid).length;
+    const nw = calcNetWorthForState(pMap, props, pl.uid);
+    return `<div class="player-chip-card ${pl.uid===uid?'is-me':''}" onclick="inspectPlayerProfile('${pl.uid}')">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:0.84rem;">${pl.name}${pl.uid===uid?' (You)':''}</strong>
+        <span class="pill-tag">#${pl.legacyId}</span>
+      </div>
+      <div style="font-size:1.05rem; font-weight:900; color:var(--gold-soft); margin:2px 0;">₹${Number(pl.cash||0).toLocaleString()}</div>
+      <div style="font-size:0.69rem; color:var(--muted);">NW: ₹${nw.toLocaleString()} • Deeds: ${ownedCnt}</div>
+    </div>`;
+  }).join("");
+
+  if (me) {
+    const sets = getCompleteSetsFromProps(props, uid);
+    const nw = calcNetWorthForState(pMap, props, uid);
+    const allowedTr = getAllowedTradesPerLap(props, uid);
+    document.getElementById("myPlayerHeader").textContent = `${me.name} • Legacy #${me.legacyId} (${LEGACIES[me.legacyId]?.name || ""})`;
+    document.getElementById("myBalanceDisplay").textContent = `₹${Number(me.cash || 0).toLocaleString()}`;
+    document.getElementById("myMetaLine").textContent = `Laps: ${me.lapsCompleted || 0} • Sets: ${sets.length} • Trades: ${me.tradesThisLap || 0}/${allowedTr} • Net Worth: ₹${nw.toLocaleString()}`;
+  }
+
+  // Active Spice Market Banner
+  const cBanner = document.getElementById("activeContractBanner");
+  if (roomData.contract && roomData.contract.active) {
+    cBanner.style.display = "block";
+    document.getElementById("contractBannerTitle").textContent = `SPICE MARKET ACTIVE: ${roomData.contract.title}`;
+    document.getElementById("contractBannerDetail").textContent = roomData.contract.desc;
+    const crossed = roomData.contract.crossedUids || [];
+    const namesDone = crossed.map(u => pMap[u]?.name).filter(Boolean);
+    document.getElementById("contractCrossedStatus").textContent =
+      `Bharat HQ Crossed (${crossed.length}/${allPlayers.length}): ${namesDone.length ? namesDone.join(", ") : "Waiting for HQ crossings..."}`;
+  } else {
+    cBanner.style.display = "none";
+  }
+
+  // Pay Targets
+  let targetsHtml = `<div class="target-row ${selectedPayUid==='BANK'?'selected':''}" onclick="selectPay('BANK')"><strong>🏦 Bank</strong><span class="pill-tag">House</span></div>`;
+  allPlayers.filter(pl => pl.uid !== uid).forEach(pl => {
+    targetsHtml += `<div class="target-row ${selectedPayUid===pl.uid?'selected':''}" onclick="selectPay('${pl.uid}')">
+      <div><strong>${pl.name}</strong> <span class="pill-tag">Legacy #${pl.legacyId}</span></div>
+      <span style="color:var(--gold-soft); font-weight:700;">₹${Number(pl.cash || 0).toLocaleString()}</span>
+    </div>`;
+  });
+  document.getElementById("payTargetsList").innerHTML = targetsHtml;
+
+  // Transaction History
+  document.getElementById("txHistoryList").innerHTML = (roomData.txs || []).map(tx =>
+    `<div class="log-item ${tx.type || ''}"><div>${tx.text}</div><div style="font-size:0.68rem; color:var(--muted);">${tx.time || ""}</div></div>`
+  ).join("") || `<div style="color:var(--muted); font-size:0.78rem;">No transactions yet.</div>`;
+
+  renderTradeBuilder();
+  renderMarket();
+  renderMyDeeds();
+  renderTools();
+  checkPendingEvents();
+}
+
+window.selectPay = (targetId) => { selectedPayUid = targetId; renderGame(); };
+
+function renderTradeBuilder() {
+  const uid = getEffectiveUid();
+  const pMap = getPlayersMap();
+  const props = roomData.props || {};
+  const partners = Object.values(pMap).filter(pl => pl.uid !== uid);
+  const sel = document.getElementById("tradePartnerSelect");
+  const prevVal = sel.value;
+  sel.innerHTML = partners.map(pl => `<option value="${pl.uid}">${pl.name} (Cash: ₹${Number(pl.cash||0).toLocaleString()})</option>`).join("");
+  if (prevVal && partners.some(p => p.uid === prevVal)) sel.value = prevVal;
+
+  const partnerUid = sel.value;
+  const partner = pMap[partnerUid];
+  document.getElementById("tradePartnerPropsLabel").textContent = partner ? `${partner.name} Gives:` : "Partner Gives:";
+
+  const myDeeds = PROPERTIES.filter(sp => props[sp.id]?.owner === uid);
+  document.getElementById("tradeMyPropsList").innerHTML = myDeeds.length
+    ? myDeeds.map(d => `<label class="trade-check-row"><span><input type="checkbox" class="chk-give-prop" value="${d.id}">${d.name} (${d.set})</span><span class="pill-tag">${props[d.id]?.mortgaged ? "Mortgaged" : "₹"+d.cost}</span></label>`).join("")
+    : `<div style="font-size:0.76rem; color:var(--muted);">You own no properties yet.</div>`;
+
+  const pDeeds = partnerUid ? PROPERTIES.filter(sp => props[sp.id]?.owner === partnerUid) : [];
+  document.getElementById("tradePartnerPropsList").innerHTML = pDeeds.length
+    ? pDeeds.map(d => `<label class="trade-check-row"><span><input type="checkbox" class="chk-rec-prop" value="${d.id}">${d.name} (${d.set})</span><span class="pill-tag">${props[d.id]?.mortgaged ? "Mortgaged" : "₹"+d.cost}</span></label>`).join("")
+    : `<div style="font-size:0.76rem; color:var(--muted);">Partner owns no properties yet.</div>`;
+}
+
+function renderMarket() {
+  const pMap = getPlayersMap();
+  const props = roomData.props || {};
+  const list = PROPERTIES.filter(sp => marketFilter === "All" || sp.set === marketFilter);
+  document.getElementById("marketCardsList").innerHTML = list.map(sp => {
+    const pr = props[sp.id];
+    const ownerObj = pr && pr.owner ? pMap[pr.owner] : null;
+    const badge = ownerObj
+      ? `<span class="pill-tag pill-green">Owned by ${ownerObj.name}${pr.mortgaged ? " (Mort.)" : ""}</span>`
+      : `<button class="btn btn-gold btn-sm" onclick="buyProperty('${sp.id}')">Buy ₹${sp.cost.toLocaleString()}</button>`;
+    return `<div class="prop-card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div>
+        <strong>${sp.name}</strong> <span class="pill-tag">${sp.set} &bull; ${sp.dir}</span>
+        <div style="font-size:0.74rem; color:var(--muted);">Cost: ₹${sp.cost.toLocaleString()} &bull; Base Rent: ₹${sp.rent}</div>
+      </div>
+      <div>${badge}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderMyDeeds() {
+  const uid = getEffectiveUid();
+  const props = roomData.props || {};
+  const mine = PROPERTIES.filter(sp => props[sp.id]?.owner === uid);
+  if (mine.length === 0) {
+    document.getElementById("myDeedsList").innerHTML = `<div style="color:var(--muted); font-size:0.8rem;">No cities or utilities owned yet.</div>`;
+    return;
+  }
+  document.getElementById("myDeedsList").innerHTML = mine.map(sp => {
+    const pr = props[sp.id];
+    const bldgLabel = pr.mortgaged ? "MORTGAGED" : (pr.bldg === "None" ? "Unbuilt" : pr.bldg);
+    let btns = "";
+    if (!pr.mortgaged) {
+      if (sp.cat === "City") {
+        if (pr.bldg === "None") btns += `<button class="btn btn-primary btn-sm" onclick="actionDeed('${sp.id}','office')">+Office ₹${sp.offCost}</button>`;
+        if (pr.bldg === "Office") {
+          btns += `<button class="btn btn-gold btn-sm" onclick="actionDeed('${sp.id}','godown')">+Godown ₹${sp.gdCost}</button>`;
+          btns += `<button class="btn btn-green btn-sm" onclick="actionDeed('${sp.id}','bungalow')">+Bungalow ₹${sp.bgCost}</button>`;
+        }
+        if (pr.bldg === "Godown") {
+          const convCost = Number(getPlayersMap()[uid]?.legacyId) === 9 ? 100 : (sp.bgCost - sp.gdCost);
+          btns += `<button class="btn btn-green btn-sm" onclick="actionDeed('${sp.id}','bungalow')">Convert &rarr; Bungalow ₹${convCost}</button>`;
+        }
+      }
+      if (pr.bldg === "None") btns += `<button class="btn btn-ghost btn-sm" onclick="actionDeed('${sp.id}','mort')">Mortgage +₹${sp.mort}</button>`;
+    } else {
+      btns += `<button class="btn btn-gold btn-sm" onclick="actionDeed('${sp.id}','unmort')">Unmortgage ₹${sp.unmort}</button>`;
+    }
+    return `<div class="prop-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>${sp.name} <span class="pill-tag">${sp.set} • ${sp.dir}</span></strong>
+        <span class="pill-tag">${bldgLabel}</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">${btns}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderTools() {
+  const uid = getEffectiveUid();
+  const pMap = getPlayersMap();
+  const props = roomData.props || {};
+  const me = pMap[uid];
+  if (!me) return;
+
+  // Blind Secret Empire Task display (no requirement text revealed!)
+  document.getElementById("myTaskBox").innerHTML = `
+    <div><strong>Assigned Card:</strong> <span class="pill-tag pill-gold">Secret Empire Task #${me.taskId}</span></div>
+    <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;">
+      Read the secret conditions on your physical <strong>Task #${me.taskId}</strong> card. When fulfilled, tap <strong>Propose Task Complete</strong> and show your card to the table for confirmation.
+    </div>
+    <div style="margin-top:6px;">
+      Status: ${me.taskDone
+        ? `<span class="pill-tag pill-green">&#10003; VERIFIED COMPLETE (+₹2,500 Paid &amp; +₹1,500 NW Active)</span>`
+        : `<span class="pill-tag">In Progress (Hidden)</span>`}
+    </div>`;
+  document.getElementById("btnProposeTaskComplete").disabled = !!me.taskDone;
+
+  // MSME Eligibility
+  const sets = getCompleteSetsFromProps(props, uid);
+  const activeMsme = (me.loans || []).some(l => l.isMsme);
+  const usedMsme = Number(me.msmeUsed || 0);
+  const reasons = [];
+  if (me.cash >= 1500) reasons.push(`Cash must be < ₹1,500 (currently ₹${me.cash.toLocaleString()})`);
+  if (sets.length > 0) reasons.push(`Must have 0 complete sets (currently ${sets.length})`);
+  if (activeMsme) reasons.push("Already have an active MSME loan");
+  if (usedMsme >= 2) reasons.push("Max 2 MSME loans per match used");
+  const eligible = reasons.length === 0;
+  document.getElementById("msmeEligibilityBox").innerHTML = eligible
+    ? `<strong style="color:#6EE7B7;">&#10003; 0% MSME Revival Loan UNLOCKED!</strong> Eligible for ₹2,000 @ 0% interest (${usedMsme}/2 used).`
+    : `<strong style="color:#FCA5A5;">&#128274; MSME Revival Loan Locked:</strong> ${reasons.join(" • ")} (${usedMsme}/2 used).`;
+  document.getElementById("btnTakeMsmeLoan").disabled = !eligible;
+
+  document.getElementById("activeLoansList").innerHTML = (me.loans || []).map(l =>
+    `<div class="prop-card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div><strong>${l.label}</strong>: Due ₹${l.due.toLocaleString()} (${l.turnsLeft} laps left)</div>
+      <button class="btn btn-green btn-sm" onclick="repayLoan('${l.id}')">Repay</button>
+    </div>`
+  ).join("");
+
+  const incTax = calcTaxForState(pMap, props, uid, "income");
+  const salTax = calcTaxForState(pMap, props, uid, "sales");
+  const extras = PROPERTIES.filter(sp => sp.cat === "City" && props[sp.id]?.owner === uid && !sets.includes(sp.set));
+  document.getElementById("taxBreakdownBox").innerHTML =
+    `Complete Sets: <strong>${sets.length}</strong> &bull; Extra Cities Outside Sets: <strong>${extras.length}</strong> &bull; Next Income Tax: <strong>₹${incTax.toLocaleString()}</strong> &bull; Next Sales Tax: <strong>₹${salTax.toLocaleString()}</strong>`;
+}
+
+// Player Roster & Profile Inspector Modal
+document.getElementById("btnOpenPlayersModal").onclick = () => {
+  const pMap = getPlayersMap();
+  const props = roomData.props || {};
+  const list = Object.values(pMap);
+  const box = document.getElementById("modalContent");
+  box.innerHTML = `
+    <h3>Tycoons in Room (${list.length})</h3>
+    <p style="font-size:0.78rem; color:var(--muted);">Tap any player to inspect their full portfolio, Legacy, cash, Net Worth, or start a Trade.</p>
+    ${list.map(pl => {
+      const ownedNames = PROPERTIES.filter(sp => props[sp.id]?.owner === pl.uid).map(sp => sp.name);
+      return `<div class="prop-card" onclick="inspectPlayerProfile('${pl.uid}')" style="cursor:pointer;">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>${pl.name}</strong>
+          <strong style="color:var(--gold-soft);">₹${Number(pl.cash||0).toLocaleString()}</strong>
+        </div>
+        <div style="font-size:0.74rem; color:#93C5FD;">Legacy #${pl.legacyId}: ${LEGACIES[pl.legacyId]?.name || ""} • Net Worth: ₹${calcNetWorthForState(pMap, props, pl.uid).toLocaleString()}</div>
+        <div style="font-size:0.72rem; color:var(--muted); margin-top:3px;">Deeds (${ownedNames.length}): ${ownedNames.join(", ") || "None"}</div>
+      </div>`;
+    }).join("")}
+    <button class="btn btn-ghost" style="margin-top:8px;" onclick="document.getElementById('modalBackdrop').classList.remove('open')">Close</button>
+  `;
+  document.getElementById("modalBackdrop").classList.add("open");
+};
+
+window.inspectPlayerProfile = (targetUid) => {
+  const pMap = getPlayersMap();
+  const props = roomData.props || {};
+  const pl = pMap[targetUid];
+  if (!pl) return;
+  const deeds = PROPERTIES.filter(sp => props[sp.id]?.owner === targetUid);
+  const leg = LEGACIES[pl.legacyId] || { name:"", pro:"", con:"" };
+  const isMe = targetUid === getEffectiveUid();
+  const box = document.getElementById("modalContent");
+  box.innerHTML = `
+    <h3>${pl.name} — Tycoon Profile</h3>
+    <p style="font-size:0.82rem;"><strong>Cash:</strong> ₹${Number(pl.cash||0).toLocaleString()} &bull; <strong>Net Worth:</strong> ₹${calcNetWorthForState(pMap, props, targetUid).toLocaleString()} &bull; <strong>Laps:</strong> ${pl.lapsCompleted || 0}</p>
+    <div class="prop-card">
+      <div><strong>Business Legacy #${pl.legacyId}: ${leg.name}</strong></div>
+      <div style="font-size:0.76rem; color:#6EE7B7; margin-top:3px;">+ ${leg.pro}</div>
+      <div style="font-size:0.76rem; color:#FCA5A5;">− ${leg.con}</div>
+    </div>
+    <div class="prop-card">
+      <div><strong>Secret Empire Task:</strong> ${pl.taskDone ? `<span class="pill-tag pill-green">Task #${pl.taskId} Verified Complete (+₹1,500 NW)</span>` : (isMe ? `Task #${pl.taskId} (Hidden)` : "Hidden Until Completed")}</div>
+    </div>
+    <div style="font-size:0.8rem; font-weight:700; margin-bottom:4px;">Owned Properties (${deeds.length}):</div>
+    <div style="font-size:0.76rem; color:#CBD5E1; margin-bottom:12px;">
+      ${deeds.map(d => `${d.name} [${props[d.id]?.mortgaged ? "Mortgaged" : props[d.id]?.bldg}]`).join(", ") || "None"}
+    </div>
+    ${!isMe ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+      <button class="btn btn-primary btn-sm" style="width:100%;" onclick="quickPayFromProfile('${targetUid}')">Send Money</button>
+      <button class="btn btn-gold btn-sm" style="width:100%;" onclick="quickTradeFromProfile('${targetUid}')">&#129309; Trade Cards</button>
+    </div>` : ""}
+    <button class="btn btn-ghost" onclick="document.getElementById('modalBackdrop').classList.remove('open')">Close</button>
+  `;
+  document.getElementById("modalBackdrop").classList.add("open");
+};
+
+window.quickPayFromProfile = (targetUid) => {
+  document.getElementById("modalBackdrop").classList.remove("open");
+  selectedPayUid = targetUid;
+  window.switchTabByName("tabBank");
+  renderGame();
+};
+
+window.quickTradeFromProfile = (targetUid) => {
+  document.getElementById("modalBackdrop").classList.remove("open");
+  window.switchTabByName("tabTrade");
+  renderTradeBuilder();
+  document.getElementById("tradePartnerSelect").value = targetUid;
+  renderTradeBuilder();
+};
+
+document.getElementById("btnQuitGame").onclick = async () => {
+  if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+  if (cloudEnabled && currentUser) {
+    await setDoc(doc(db, "bet_users", currentUser.uid), { activeRoomId: null }, { merge: true }).catch(()=>{});
+  }
+  offlineMode = false;
+  showScreen("screenHome");
+};
+</script>// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBFBblBpcCbzE8G3KUC-zZ8_yhAa_TF52M",
+  authDomain: "bharat-empire-tycoon.firebaseapp.com",
+  projectId: "bharat-empire-tycoon",
+  storageBucket: "bharat-empire-tycoon.firebasestorage.app",
+  messagingSenderId: "1022540175544",
+  appId: "1:1022540175544:web:fef326c43ebfd5b3063c4d",
+  measurementId: "G-P07336EK7M"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+</body>
+</html>
