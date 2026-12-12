@@ -2,53 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Bharat Empire Tycoon — Live Multiplayer Digital Bank</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
   :root {
-    --bg: #070E1A;
+    --bg: #060D19;
     --panel: #0E1B30;
     --panel2: #152744;
-    --panel3: #1C3357;
+    --panel3: #1D355C;
     --accent: #3B82F6;
     --accent-hover: #2563EB;
-    --gold: #EAB308;
-    --gold-soft: #FEF08A;
+    --gold: #F59E0B;
+    --gold-soft: #FDE047;
     --green: #10B981;
     --red: #EF4444;
     --purple: #8B5CF6;
     --teal: #14B8A6;
     --text: #F8FAFC;
     --muted: #94A3B8;
-    --border: #253B61;
+    --border: #243B61;
+    --nav-h: 68px;
   }
-  * { box-sizing: border-box; }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    min-height: 100vh;
-    padding-bottom: 84px;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 12px) + 18px);
   }
-  .screen { display: none; max-width: 580px; margin: 0 auto; padding: 12px; }
+  .screen {
+    display: none;
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 10px 12px;
+  }
   .screen.active { display: block; }
 
   .card {
+    width: 100%;
+    min-width: 0;
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
+    border-radius: 14px;
+    padding: 14px;
     margin-bottom: 12px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   }
-  .card h4 { margin: 0 0 8px; font-size: 0.95rem; color: var(--gold-soft); }
+  .card h4 { margin: 0 0 8px; font-size: 0.98rem; color: var(--gold-soft); }
 
   .btn {
     width: 100%;
-    padding: 11px 14px;
-    border-radius: 8px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
     border: none;
     font-weight: 700;
     font-size: 0.9rem;
@@ -56,11 +80,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    transition: 0.15s;
+    gap: 6px;
+    transition: transform 0.1s ease, background 0.15s ease;
+    touch-action: manipulation;
+    line-height: 1.25;
   }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn:active:not(:disabled) { transform: scale(0.99); }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
   .btn-primary { background: var(--accent); color: #fff; }
   .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
   .btn-purple { background: var(--purple); color: #fff; }
@@ -69,56 +95,53 @@
   .btn-red { background: var(--red); color: #fff; }
   .btn-teal { background: var(--teal); color: #041816; }
   .btn-ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
-  .btn-sm { padding: 7px 10px; font-size: 0.78rem; width: auto; }
+  .btn-sm { padding: 8px 11px; font-size: 0.8rem; width: auto; border-radius: 8px; }
 
   input, select, textarea {
     width: 100%;
-    padding: 10px 12px;
-    border-radius: 8px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border-radius: 10px;
     border: 1px solid var(--border);
     background: #070E1A;
     color: var(--text);
-    font-size: 0.88rem;
-    margin-bottom: 9px;
+    font-size: 16px;
+    margin-bottom: 10px;
+    text-overflow: ellipsis;
   }
 
   .topbar {
-    background: #0B1526;
+    width: 100%;
+    background: rgba(11, 21, 38, 0.96);
+    backdrop-filter: blur(8px);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 10px 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     position: sticky;
-    top: 6px;
+    top: env(safe-area-inset-top, 6px);
     z-index: 40;
     gap: 8px;
-    flex-wrap: wrap;
     margin-bottom: 10px;
-  }
-  .badge {
-    background: var(--accent);
-    color: #fff;
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-size: 0.74rem;
-    font-weight: 800;
   }
   .pill-tag {
     display: inline-block;
-    padding: 2px 8px;
+    padding: 3px 8px;
     border-radius: 999px;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
     background: rgba(59,130,246,0.18);
     color: #93C5FD;
     border: 1px solid rgba(59,130,246,0.35);
+    white-space: nowrap;
   }
   .pill-gold {
-    background: rgba(234,179,8,0.18);
+    background: rgba(245,158,11,0.18);
     color: var(--gold-soft);
-    border-color: rgba(234,179,8,0.4);
+    border-color: rgba(245,158,11,0.4);
   }
   .pill-green {
     background: rgba(16,185,129,0.18);
@@ -131,37 +154,74 @@
     border-color: rgba(239,68,68,0.4);
   }
 
+  /* Always-visible Live Activity Ticker across ALL tabs */
+  .live-ticker-bar {
+    width: 100%;
+    background: linear-gradient(90deg, #102442, #163058);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 10px;
+    padding: 8px 11px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .live-ticker-bar:active { background: #1B3864; }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 8px #10B981;
+    flex-shrink: 0;
+  }
+  .live-ticker-text {
+    font-size: 0.79rem;
+    color: #F8FAFC;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+
   .balance-hero {
     text-align: center;
-    padding: 14px;
-    background: linear-gradient(145deg, #10213E, #0A1324);
+    padding: 15px 12px;
+    background: linear-gradient(145deg, #112444, #0A1324);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 14px;
     margin-bottom: 12px;
   }
   .balance-amount {
-    font-size: 2.15rem;
+    font-size: 2.25rem;
     font-weight: 900;
     color: var(--gold-soft);
     margin: 4px 0;
+    letter-spacing: -0.5px;
   }
 
   .player-strip {
+    width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   .player-chip-card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 9px 10px;
+    border-radius: 12px;
+    padding: 10px;
     cursor: pointer;
     transition: 0.15s;
+    min-width: 0;
   }
-  .player-chip-card:hover { border-color: var(--gold); background: var(--panel2); }
-  .player-chip-card.is-me { border-color: var(--accent); }
+  .player-chip-card:active { border-color: var(--gold); background: var(--panel2); }
+  .player-chip-card.is-me { border-color: var(--accent); background: #10213D; }
 
   .target-row {
     display: flex;
@@ -169,17 +229,17 @@
     align-items: center;
     background: var(--panel2);
     border: 1px solid var(--border);
-    padding: 9px 12px;
-    border-radius: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
     margin-bottom: 7px;
     cursor: pointer;
+    gap: 8px;
   }
-  .target-row:hover { border-color: var(--accent); }
-  .target-row.selected { border-color: var(--gold); background: #1B2F52; }
+  .target-row.selected { border-color: var(--gold); background: #1B3156; }
 
   .chips-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 10px;
   }
@@ -187,32 +247,53 @@
     background: var(--panel2);
     border: 1px solid var(--border);
     color: var(--text);
-    padding: 8px 4px;
-    border-radius: 6px;
+    padding: 10px 4px;
+    border-radius: 8px;
     font-weight: 700;
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     cursor: pointer;
+    touch-action: manipulation;
   }
-  .chip:hover { border-color: var(--gold); color: var(--gold-soft); }
+  .chip:active { border-color: var(--gold); color: var(--gold-soft); }
 
   .prop-card {
     background: var(--panel2);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 10px 12px;
     margin-bottom: 8px;
+    min-width: 0;
+  }
+
+  /* Transaction & Audit Log */
+  .log-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .log-filter-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
   }
   .log-item {
     background: var(--panel2);
-    border-left: 3px solid var(--accent);
-    padding: 8px 10px;
-    border-radius: 6px;
-    margin-bottom: 6px;
-    font-size: 0.81rem;
-    line-height: 1.35;
+    border-left: 3.5px solid var(--accent);
+    padding: 9px 11px;
+    border-radius: 8px;
+    margin-bottom: 7px;
+    font-size: 0.83rem;
+    line-height: 1.4;
+    word-break: break-word;
   }
+  .log-item.money { border-left-color: var(--green); }
   .log-item.alert { border-left-color: var(--gold); }
   .log-item.danger { border-left-color: var(--red); }
+  .log-item.deed { border-left-color: var(--purple); }
 
   .trade-check-row {
     display: flex;
@@ -220,64 +301,122 @@
     justify-content: space-between;
     background: #0A1426;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 7px 10px;
+    border-radius: 8px;
+    padding: 9px 10px;
     margin-bottom: 6px;
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     cursor: pointer;
+    gap: 8px;
   }
   .trade-check-row input[type="checkbox"] {
-    width: auto;
-    margin: 0 8px 0 0;
+    width: 18px;
+    height: 18px;
+    margin: 0 10px 0 0;
+    flex-shrink: 0;
   }
 
+  /* Full-Width Smooth Fixed Mobile Bottom Nav */
   .bottom-nav {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    background: #0B1526;
+    width: 100%;
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #0A1426;
     border-top: 1px solid var(--border);
     display: none;
-    justify-content: space-around;
-    padding: 6px 2px;
-    z-index: 50;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    z-index: 60;
+    box-shadow: 0 -6px 20px rgba(0,0,0,0.5);
   }
-  .bottom-nav.show { display: flex; }
+  .bottom-nav.show { display: grid; }
   .nav-item {
     background: none;
     border: none;
     color: var(--muted);
-    font-size: 0.67rem;
+    font-size: 0.72rem;
     font-weight: 700;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    justify-content: center;
+    gap: 4px;
     cursor: pointer;
-    padding: 4px 5px;
+    padding: 6px 2px;
+    position: relative;
+    touch-action: manipulation;
+    min-width: 0;
   }
-  .nav-item.active { color: var(--gold-soft); }
+  .nav-item span:first-child { font-size: 1.25rem; line-height: 1; }
+  .nav-item span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .nav-item.active {
+    color: var(--gold-soft);
+    background: rgba(245, 158, 11, 0.1);
+  }
+  .nav-item.active::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 3px;
+    background: var(--gold);
+    border-radius: 0 0 4px 4px;
+  }
+
+  /* Live Activity Toast Banner */
+  .live-toast {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 8px) + 56px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    width: calc(100% - 24px);
+    max-width: 516px;
+    background: #132A4A;
+    border: 1.5px solid var(--gold);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .live-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(3, 7, 15, 0.85);
+    background: rgba(3, 7, 15, 0.86);
     display: none;
     align-items: center;
     justify-content: center;
     padding: 14px;
-    z-index: 90;
+    z-index: 95;
   }
   .modal-backdrop.open { display: flex; }
   .modal-card {
     background: var(--panel);
     border: 1.5px solid var(--gold);
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 16px;
-    max-width: 460px;
+    max-width: 480px;
     width: 100%;
-    max-height: 88vh;
+    max-height: 85dvh;
     overflow-y: auto;
   }
   #qrBox {
@@ -288,7 +427,7 @@
     margin: 8px auto;
   }
   .status-msg {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     color: #FCA5A5;
     margin-top: 6px;
     min-height: 18px;
@@ -297,17 +436,20 @@
 </head>
 <body>
 
+<!-- LIVE BROADCAST TOAST -->
+<div id="liveToast" class="live-toast"></div>
+
 <!-- ==================== 1. SIGN IN & CLOUD CONFIG SCREEN ==================== -->
 <div id="screenAuth" class="screen active">
-  <div class="card" style="text-align:center; margin-top:20px;">
+  <div class="card" style="text-align:center; margin-top:16px;">
     <div style="font-size:2.4rem;">🏦</div>
     <h2 style="margin:6px 0 4px;">Bharat Empire Tycoon</h2>
     <div class="pill-tag pill-gold" style="margin-bottom:12px;">Live Multiplayer Digital Bank &amp; Rulebook Engine</div>
-    <p style="color:var(--muted); font-size:0.83rem; margin-bottom:14px;">
+    <p style="color:var(--muted); font-size:0.84rem; margin-bottom:14px;">
       Host on GitHub Pages with your Firebase config so friends can scan a QR code and sync live transactions, trades, and Empire Task votes from their phones.
     </p>
 
-    <div id="cloudStatusBanner" style="padding:8px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--border); font-size:0.78rem; margin-bottom:12px;"></div>
+    <div id="cloudStatusBanner" style="padding:9px 10px; border-radius:10px; background:var(--panel2); border:1px solid var(--border); font-size:0.8rem; margin-bottom:12px;"></div>
 
     <button class="btn btn-primary" id="btnGoogleSignIn" style="background:#fff; color:#0F172A; margin-bottom:9px;">
       <strong>G</strong> Sign in with Google
@@ -319,17 +461,14 @@
       &#9881;&#65039; Connect Firebase Live Config (For GitHub Pages)
     </button>
 
-    <div id="firebaseSetupBox" style="display:none; text-align:left; background:#091222; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px;">
-      <div style="font-size:0.76rem; color:var(--gold-soft); font-weight:700; margin-bottom:6px;">
-        Paste your Firebase Web App Config JSON (from Firebase Console &rarr; Project Settings &rarr; Your Apps):
+    <div id="firebaseSetupBox" style="display:none; text-align:left; background:#091222; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px;">
+      <div style="font-size:0.78rem; color:var(--gold-soft); font-weight:700; margin-bottom:6px;">
+        Paste your Firebase Web App Config JSON:
       </div>
       <textarea id="firebaseConfigInput" rows="5" placeholder='{"apiKey":"AIza...","authDomain":"your-app.firebaseapp.com","projectId":"your-app","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button class="btn btn-green btn-sm" style="width:100%;" id="btnSaveFirebaseConfig">Save &amp; Connect Live</button>
         <button class="btn btn-red btn-sm" style="width:100%;" id="btnClearFirebaseConfig">Reset Config</button>
-      </div>
-      <div style="font-size:0.72rem; color:var(--muted); margin-top:6px;">
-        Tip: Once saved here, creating a room automatically embeds this config inside your QR code &amp; invite link so friends connect with 1 tap!
       </div>
     </div>
 
@@ -356,11 +495,9 @@
   <div class="topbar">
     <div>
       <strong id="homeGreeting">Hey Tycoon</strong>
-      <div style="font-size:0.72rem; color:var(--muted);" id="modeLabel">Cloud Live Room</div>
+      <div style="font-size:0.74rem; color:var(--muted);" id="modeLabel">Cloud Live Room</div>
     </div>
-    <div style="display:flex; gap:6px; align-items:center;">
-      <button class="btn btn-ghost btn-sm" id="btnSignOut">Sign out</button>
-    </div>
+    <button class="btn btn-ghost btn-sm" id="btnSignOut">Sign out</button>
   </div>
 
   <div class="card">
@@ -368,7 +505,7 @@
       &#8594; Join game
     </button>
     <div id="joinBox" style="display:none; margin-bottom:12px;">
-      <input type="text" id="joinCodeInput" placeholder="Enter 4-character Room Code (e.g. FR9B)" maxlength="6" style="text-transform:uppercase; margin-bottom:6px;">
+      <input type="text" id="joinCodeInput" placeholder="Enter 4-character Room Code (e.g. FR9B)" maxlength="6" style="text-transform:uppercase; margin-bottom:8px;">
       <button class="btn btn-green" id="btnConfirmJoin">Connect to Room</button>
     </div>
 
@@ -377,17 +514,17 @@
     </button>
 
     <div id="createDrawer" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
-      <label style="font-size:0.75rem; color:var(--muted);">Opening Capital (Official Rulebook)</label>
+      <label style="font-size:0.76rem; color:var(--muted);">Opening Capital (Official Rulebook)</label>
       <input type="text" value="₹15,000 per Tycoon" disabled>
-      <label style="font-size:0.75rem; color:var(--muted);">Bharat HQ Dividend (Official Rulebook)</label>
-      <input type="text" value="₹1,600 Pass (+₹200 Railway | +₹400 Exact Landing)" disabled>
+      <label style="font-size:0.76rem; color:var(--muted);">Bharat HQ Dividend (Official Rulebook)</label>
+      <input type="text" value="₹1,600 Pass (+₹200 Railway | +₹400 Exact)" disabled>
       <button class="btn btn-primary" id="btnCreateAndJoin">Create &amp; join &#8594;</button>
     </div>
   </div>
 
   <div class="card" style="text-align:center;">
     <h4>Statistics</h4>
-    <div style="font-size:0.85rem; color:var(--muted);" id="statsText">Played: 0 &bull; Won: 0 &bull; Total Playtime: 0s</div>
+    <div style="font-size:0.86rem; color:var(--muted);" id="statsText">Played: 0 &bull; Won: 0 &bull; Total Playtime: 0s</div>
   </div>
   <div id="homeStatus" class="status-msg"></div>
 </div>
@@ -401,15 +538,15 @@
   </div>
 
   <div class="card" style="text-align:center;">
-    <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">Friends scan this QR code or open the shared link to join live:</div>
+    <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Friends scan this QR code or open the shared link to join live:</div>
     <div id="qrBox"></div>
-    <div style="font-size:0.72rem; color:#93C5FD; word-break:break-all; margin:6px 0;" id="inviteUrlPreview"></div>
+    <div style="font-size:0.74rem; color:#93C5FD; word-break:break-all; margin:6px 0;" id="inviteUrlPreview"></div>
 
-    <div id="localUrlWarning" style="display:none; text-align:left; margin:8px 0; padding:10px; background:rgba(239,68,68,0.14); border:1px solid var(--red); border-radius:8px;">
-      <div style="font-size:0.75rem; color:#FCA5A5; font-weight:700; margin-bottom:4px;">
-        &#9888;&#65039; You are currently on a local/preview URL. Paste your GitHub Pages HTTPS link below so friends can reach it:
+    <div id="localUrlWarning" style="display:none; text-align:left; margin:8px 0; padding:10px; background:rgba(239,68,68,0.14); border:1px solid var(--red); border-radius:10px;">
+      <div style="font-size:0.76rem; color:#FCA5A5; font-weight:700; margin-bottom:4px;">
+        &#9888;&#65039; Paste your GitHub Pages HTTPS link below so friends can reach it:
       </div>
-      <input type="text" id="publicHostUrlInput" placeholder="https://your-username.github.io/bharat-empire-bank/" style="margin-bottom:6px; font-size:0.8rem;">
+      <input type="text" id="publicHostUrlInput" placeholder="https://your-username.github.io/bharat-empire-bank/" style="margin-bottom:6px;">
       <button class="btn btn-ghost btn-sm" id="btnApplyHostUrl">Save Public URL &amp; Refresh QR</button>
     </div>
 
@@ -417,21 +554,21 @@
       Share game link &#128279;
     </button>
 
-    <div style="text-align:left; background:var(--panel2); padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom:12px;">
-      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">1. Select your 2d6 Business Legacy (#2–#12):</label>
+    <div style="text-align:left; background:var(--panel2); padding:11px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px;">
+      <label style="font-size:0.78rem; color:var(--gold-soft); font-weight:700;">1. Select your 2d6 Business Legacy (#2–#12):</label>
       <select id="lobbyLegacySelect"></select>
 
-      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">2. Select your Secret Empire Task Card # (Blind — read requirements from your physical card!):</label>
+      <label style="font-size:0.78rem; color:var(--gold-soft); font-weight:700;">2. Select your Secret Empire Task Card # (Blind):</label>
       <select id="lobbyTaskSelect"></select>
     </div>
 
     <div style="text-align:left; margin-bottom:12px;">
-      <strong style="font-size:0.82rem; color:var(--gold-soft);">Connected Tycoons in Room:</strong>
+      <strong style="font-size:0.84rem; color:var(--gold-soft);">Connected Tycoons in Room:</strong>
       <div id="lobbyPlayersList" style="margin-top:6px;"></div>
     </div>
 
     <button class="btn btn-primary" id="btnStartGame">Start game &#9654;</button>
-    <div style="font-size:0.74rem; color:var(--muted); margin-top:6px;">Note: Once the host starts the match, the room locks against outside joins.</div>
+    <div style="font-size:0.75rem; color:var(--muted); margin-top:6px;">Once the host starts the match, the room locks against outside joins.</div>
     <div id="lobbyStatus" class="status-msg"></div>
   </div>
 </div>
@@ -439,39 +576,47 @@
 <!-- ==================== 5. ACTIVE GAME BANK & TABS ==================== -->
 <div id="screenGame" class="screen">
   <div class="topbar">
-    <div>
-      <strong id="gameRoomTitle">Game #----</strong>
+    <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+      <strong id="gameRoomTitle" style="font-size:0.95rem;">Game #----</strong>
       <span class="pill-tag pill-green" id="gamePhaseBadge">LIVE</span>
     </div>
-    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-      <select id="offlineSeatSwitch" style="display:none; width:auto; margin:0; padding:5px 8px; font-size:0.76rem;"></select>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <select id="offlineSeatSwitch" style="display:none; width:auto; margin:0; padding:6px 8px; font-size:0.78rem;"></select>
+      <button class="btn btn-ghost btn-sm" id="btnManualSync" title="Force Sync">&#8635;</button>
       <button class="btn btn-ghost btn-sm" id="btnOpenPlayersModal">Players (<span id="topPlayerCount">0</span>)</button>
       <button class="btn btn-red btn-sm" id="btnQuitGame">Exit</button>
     </div>
   </div>
 
-  <!-- Live Tycoon Strip (Tap any player to view profile, properties, cash, or trade) -->
+  <!-- Live Tycoon Strip -->
   <div class="player-strip" id="livePlayerStrip"></div>
 
+  <!-- ALWAYS-VISIBLE LIVE ACTIVITY TICKER (Tap to open full real-time log from ANY tab!) -->
+  <div class="live-ticker-bar" onclick="openFullLogModal()">
+    <span class="live-dot"></span>
+    <span class="live-ticker-text" id="liveTickerText">Waiting for first live move...</span>
+    <span class="pill-tag pill-gold" id="tickerCountPill">Log (0)</span>
+  </div>
+
   <!-- Active Spice Market Banner -->
-  <div id="activeContractBanner" style="display:none; background:linear-gradient(90deg,#3B1D0A,#5C2D0C); border:1px solid var(--gold); border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+  <div id="activeContractBanner" style="display:none; background:linear-gradient(90deg,#3B1D0A,#5C2D0C); border:1px solid var(--gold); border-radius:12px; padding:10px 12px; margin-bottom:10px;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <div>
-        <strong style="color:var(--gold-soft); font-size:0.84rem;" id="contractBannerTitle">SPICE MARKET ACTIVE</strong>
-        <div style="font-size:0.76rem; color:#FDE68A;" id="contractBannerDetail"></div>
+        <strong style="color:var(--gold-soft); font-size:0.86rem;" id="contractBannerTitle">SPICE MARKET ACTIVE</strong>
+        <div style="font-size:0.78rem; color:#FDE68A;" id="contractBannerDetail"></div>
       </div>
       <button class="btn btn-red btn-sm" id="btnStopContractTop">Stop</button>
     </div>
-    <div style="font-size:0.73rem; color:#CBD5E1; margin-top:4px;" id="contractCrossedStatus"></div>
+    <div style="font-size:0.75rem; color:#CBD5E1; margin-top:4px;" id="contractCrossedStatus"></div>
   </div>
 
   <!-- TAB 1: BANK & TRANSFERS -->
   <div id="tabBank" class="game-tab">
     <div class="balance-hero">
-      <div style="font-size:0.78rem; color:var(--muted);" id="myPlayerHeader">Your Cash Balance</div>
+      <div style="font-size:0.8rem; color:var(--muted);" id="myPlayerHeader">Your Cash Balance</div>
       <div class="balance-amount" id="myBalanceDisplay">₹15,000</div>
-      <div style="font-size:0.76rem; color:#93C5FD;" id="myMetaLine">Laps: 0 &bull; Trades This Lap: 0/1 &bull; Net Worth: ₹15,000</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+      <div style="font-size:0.78rem; color:#93C5FD;" id="myMetaLine">Laps: 0 &bull; Trades: 0/1 &bull; Net Worth: ₹15,000</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:11px;">
         <button class="btn btn-green btn-sm" style="width:100%;" id="btnPassHq">Pass Bharat HQ (+₹1,600)</button>
         <button class="btn btn-gold btn-sm" style="width:100%;" id="btnLandHq">Land on HQ (+₹2,000 + Trade)</button>
       </div>
@@ -481,7 +626,7 @@
       <h4>Quick Cash Transfer / Pay Rent</h4>
       <div id="payTargetsList"></div>
 
-      <input type="number" id="transferAmountInput" placeholder="Enter ₹ amount (e.g. 500)" min="1" step="50">
+      <input type="number" id="transferAmountInput" inputmode="numeric" placeholder="Enter ₹ amount (e.g. 500)" min="1" step="50">
       <div class="chips-grid">
         <button class="chip" onclick="addChip(100)">+₹100</button>
         <button class="chip" onclick="addChip(250)">+₹250</button>
@@ -492,14 +637,23 @@
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
         <button class="btn btn-primary btn-sm" style="width:100%;" id="btnSendMoney">Pay / Send</button>
         <button class="btn btn-green btn-sm" style="width:100%;" id="btnReceiveBank">+ Bank Cash</button>
-        <button class="btn btn-purple btn-sm" style="width:100%;" onclick="switchTabByName('tabTrade')">&#129309; Trade Card</button>
+        <button class="btn btn-purple btn-sm" style="width:100%;" onclick="switchTabByName('tabTrade')">&#129309; Trade</button>
       </div>
       <div id="bankStatus" class="status-msg"></div>
     </div>
 
     <div class="card">
-      <h4>Live Room Activity &amp; Audit Log</h4>
-      <div id="txHistoryList" style="max-height:240px; overflow-y:auto;"></div>
+      <div class="log-header-row">
+        <h4 style="margin:0;">Live Room Activity &amp; Audit Log (<span id="txCountBadge">0</span>)</h4>
+        <button class="btn btn-ghost btn-sm" onclick="openFullLogModal()">Full Screen</button>
+      </div>
+      <div class="log-filter-bar">
+        <button class="btn btn-primary btn-sm" id="logFilterAll" onclick="setLogFilter('all')">All</button>
+        <button class="btn btn-ghost btn-sm" id="logFilterMoney" onclick="setLogFilter('money')">Cash &amp; Taxes</button>
+        <button class="btn btn-ghost btn-sm" id="logFilterDeed" onclick="setLogFilter('deed')">Deeds &amp; Trades</button>
+        <button class="btn btn-ghost btn-sm" id="logFilterAlert" onclick="setLogFilter('alert')">Events</button>
+      </div>
+      <div id="txHistoryList" style="max-height:280px; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -507,30 +661,30 @@
   <div id="tabTrade" class="game-tab" style="display:none;">
     <div class="card">
       <h4>&#129309; Player-to-Player Asset &amp; Cash Trade</h4>
-      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 10px;">
-        Negotiate aloud at the table, select the deeds &amp; cash exchanged below, and send the trade proposal. Once your partner confirms on their phone, deeds &amp; money transfer automatically!
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 10px;">
+        Select the deeds &amp; cash exchanged below and send the proposal. Once your partner confirms on their phone, deeds &amp; money transfer automatically!
       </p>
 
-      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">Select Trade Partner:</label>
+      <label style="font-size:0.78rem; color:var(--gold-soft); font-weight:700;">Select Trade Partner:</label>
       <select id="tradePartnerSelect" onchange="renderTradeBuilder()"></select>
 
-      <label style="font-size:0.76rem; color:var(--gold-soft); font-weight:700;">Trade Slot / Rule Trigger:</label>
+      <label style="font-size:0.78rem; color:var(--gold-soft); font-weight:700;">Trade Slot / Rule Trigger:</label>
       <select id="tradeTypeSelect">
-        <option value="standard">Standard Phase-1 Trade (Deal Dividend +₹250 each if eligible)</option>
-        <option value="brokerage">Dalal Brokerage Sp. 10 — Backroom Trade (+₹500 You / +₹250 Partner)</option>
-        <option value="bonus">Bonus Trade (Exact Bharat HQ Landing / Gazette Set B-4 Chamber Summit)</option>
+        <option value="standard">Standard Trade (+₹250 Deal Dividend)</option>
+        <option value="brokerage">Dalal Brokerage Sp. 10 (+₹500 / +₹250)</option>
+        <option value="bonus">Bonus Trade (HQ Landing / Gazette B-4)</option>
       </select>
 
-      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:10px;">
-        <strong style="font-size:0.8rem; color:#93C5FD;">You Give:</strong>
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
+        <strong style="font-size:0.82rem; color:#93C5FD;">You Give:</strong>
         <div id="tradeMyPropsList" style="margin-top:6px;"></div>
-        <input type="number" id="tradeGiveCash" placeholder="Cash You Give (₹0)" min="0" step="50" style="margin-top:6px; margin-bottom:0;">
+        <input type="number" id="tradeGiveCash" inputmode="numeric" placeholder="Cash You Give (₹0)" min="0" step="50" style="margin-top:6px; margin-bottom:0;">
       </div>
 
-      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:10px;">
-        <strong style="font-size:0.8rem; color:#6EE7B7;" id="tradePartnerPropsLabel">Partner Gives:</strong>
+      <div style="background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
+        <strong style="font-size:0.82rem; color:#6EE7B7;" id="tradePartnerPropsLabel">Partner Gives:</strong>
         <div id="tradePartnerPropsList" style="margin-top:6px;"></div>
-        <input type="number" id="tradeReceiveCash" placeholder="Cash You Receive (₹0)" min="0" step="50" style="margin-top:6px; margin-bottom:0;">
+        <input type="number" id="tradeReceiveCash" inputmode="numeric" placeholder="Cash You Receive (₹0)" min="0" step="50" style="margin-top:6px; margin-bottom:0;">
       </div>
 
       <button class="btn btn-gold" id="btnProposeTrade">Send Trade Proposal for Confirmation</button>
@@ -542,8 +696,8 @@
   <div id="tabMarket" class="game-tab" style="display:none;">
     <div class="card">
       <h4>Buy Cities (20) &amp; Utilities (6) from Bank</h4>
-      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px;">
-        Tap Buy to claim a deed at printed price, or enter a custom winning Auction price (`≥ ₹100`). Every claim broadcasts to all players immediately.
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 8px;">
+        Tap Buy to claim a deed at printed price. Every claim broadcasts live to all players immediately.
       </p>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
         <button class="btn btn-primary btn-sm" onclick="setMarketFilter('All')">All (26)</button>
@@ -561,7 +715,7 @@
   <div id="tabDeeds" class="game-tab" style="display:none;">
     <div class="card">
       <h4>My Owned Cities &amp; Utilities</h4>
-      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px;">
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 8px;">
         4+ unmortgaged cities in a set unlocks Offices; 5/5 unlocks Godowns &amp; Bungalows. Clear buildings before mortgaging.
       </p>
       <div id="myDeedsList"></div>
@@ -570,28 +724,26 @@
 
   <!-- TAB 5: EMPIRE TASK, SPICE MARKET, LOANS & TAXES -->
   <div id="tabTools" class="game-tab" style="display:none;">
-    <!-- Blind Secret Empire Task Box -->
     <div class="card" style="border-color:var(--gold);">
       <h4>&#127942; Your Secret Empire Task (Anti-Cheat Protected)</h4>
-      <div id="myTaskBox" style="font-size:0.82rem; margin-bottom:10px;"></div>
+      <div id="myTaskBox" style="font-size:0.84rem; margin-bottom:10px;"></div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
         <button class="btn btn-gold btn-sm" style="width:100%;" id="btnProposeTaskComplete">Propose Task Complete</button>
         <button class="btn btn-ghost btn-sm" style="width:100%;" id="btnToggleTaskSwap">Swap / Shuffle Task #</button>
       </div>
 
-      <div id="taskSwapDrawer" style="display:none; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px;">
-        <label style="font-size:0.75rem; color:var(--gold-soft);">New Shuffled Physical Task Card Number (#1–#8):</label>
+      <div id="taskSwapDrawer" style="display:none; background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:10px;">
+        <label style="font-size:0.76rem; color:var(--gold-soft);">New Shuffled Physical Task Card (#1–#8):</label>
         <select id="swapTaskNumberSelect"></select>
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.76rem; color:#CBD5E1; margin-bottom:8px;">
-          <input type="checkbox" id="chkPaySwapFee" checked style="width:auto; margin:0;">
-          Deduct ₹500 Swap Fee (Dalal Brokerage Opt 3 / Merchant Club Opt 2)
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.78rem; color:#CBD5E1; margin-bottom:8px;">
+          <input type="checkbox" id="chkPaySwapFee" checked style="width:18px; height:18px; margin:0;">
+          Deduct ₹500 Swap Fee (Dalal Brokerage / Merchant Club)
         </label>
         <button class="btn btn-purple btn-sm" style="width:100%;" id="btnProposeTaskSwap">Send Swap Request to Table</button>
       </div>
     </div>
 
-    <!-- Spice Market -->
     <div class="card">
       <h4>Spice Market (Space 31 — 2d6 Consensus)</h4>
       <select id="spiceContractSelect"></select>
@@ -601,7 +753,6 @@
       </div>
     </div>
 
-    <!-- Quick Card Event Helper -->
     <div class="card">
       <h4>Quick Card / Event Helper</h4>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -610,17 +761,16 @@
       </div>
     </div>
 
-    <!-- Loans & Auto-Unlocking 0% MSME -->
     <div class="card">
       <h4>Bank Loans &amp; Auto-Unlocking 0% MSME Loan</h4>
-      <div id="msmeEligibilityBox" style="padding:8px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--border); font-size:0.78rem; margin-bottom:9px;"></div>
+      <div id="msmeEligibilityBox" style="padding:9px 10px; border-radius:10px; background:var(--panel2); border:1px solid var(--border); font-size:0.8rem; margin-bottom:9px;"></div>
       <select id="stdLoanSelect">
-        <option value="1000">₹1,000 Bank Loan (Repay ₹1,100 in 3 laps)</option>
-        <option value="2000">₹2,000 Bank Loan (Repay ₹2,200 in 3 laps)</option>
-        <option value="3000">₹3,000 Bank Loan (Repay ₹3,300 in 5 laps)</option>
-        <option value="4000">₹4,000 Bank Loan (Repay ₹4,400 in 5 laps)</option>
-        <option value="5000">₹5,000 Bank Loan (Repay ₹5,500 in 7 laps)</option>
-        <option value="7000">₹7,000 Bank Loan (Repay ₹7,700 in 7 laps)</option>
+        <option value="1000">₹1,000 Loan (Repay ₹1,100 in 3 laps)</option>
+        <option value="2000">₹2,000 Loan (Repay ₹2,200 in 3 laps)</option>
+        <option value="3000">₹3,000 Loan (Repay ₹3,300 in 5 laps)</option>
+        <option value="4000">₹4,000 Loan (Repay ₹4,400 in 5 laps)</option>
+        <option value="5000">₹5,000 Loan (Repay ₹5,500 in 7 laps)</option>
+        <option value="7000">₹7,000 Loan (Repay ₹7,700 in 7 laps)</option>
       </select>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button class="btn btn-primary btn-sm" style="width:100%;" id="btnTakeStdLoan">Take Bank Loan</button>
@@ -629,10 +779,9 @@
       <div id="activeLoansList" style="margin-top:8px;"></div>
     </div>
 
-    <!-- Taxes -->
     <div class="card">
       <h4>Auto-Calculated Taxes &amp; Anti-Hoarding</h4>
-      <div id="taxBreakdownBox" style="font-size:0.78rem; color:#CBD5E1; margin-bottom:8px;"></div>
+      <div id="taxBreakdownBox" style="font-size:0.8rem; color:#CBD5E1; margin-bottom:9px;"></div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button class="btn btn-ghost btn-sm" style="width:100%;" id="btnPayIncomeTax">Pay Income Tax (Sp. 5)</button>
         <button class="btn btn-ghost btn-sm" style="width:100%;" id="btnPaySalesTax">Pay Sales Tax (Sp. 30)</button>
@@ -666,6 +815,17 @@ import {
   onSnapshot, runTransaction, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+// ==================== DEFAULT FIREBASE CONFIG ====================
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBFBblBpcCbzE8G3KUC-zZ8_yhAa_TF52M",
+  authDomain: "bharat-empire-tycoon.firebaseapp.com",
+  projectId: "bharat-empire-tycoon",
+  storageBucket: "bharat-empire-tycoon.firebasestorage.app",
+  messagingSenderId: "1022540175544",
+  appId: "1:1022540175544:web:fef326c43ebfd5b3063c4d",
+  measurementId: "G-P07336EK7M"
+};
+
 // ==================== RULEBOOK CONSTANTS ====================
 const LEGACIES = {
   2:  { name:"Loan Shark",         pro:"0% loan interest; +50% of opp loan defaults.", con:"+₹200 compliance fee on Sales Tax." },
@@ -681,7 +841,6 @@ const LEGACIES = {
   12: { name:"Chaos Cultist",      pro:"+1 in Chaos Vault (nat 6 explodes); +₹500/Vault.", con:"Natural 1 in Vault costs ₹500." }
 };
 
-// Blind Task numbers 1..8 (requirements intentionally NOT displayed in UI to prevent cheating!)
 const TASK_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const PROPERTIES = [
@@ -731,6 +890,9 @@ let roomData = null;
 let unsubRoom = null;
 let selectedPayUid = "BANK";
 let marketFilter = "All";
+let logFilter = "all";
+let lastSeenTxId = null;
+let toastTimer = null;
 let offlineMode = false;
 let offlinePlayers = [];
 let offlineActiveUid = null;
@@ -778,13 +940,11 @@ function decodeCfgFromHash() {
 }
 
 function loadFirebaseConfig() {
-  // 1. Check URL hash #cfg=... (auto-sent when scanning host's QR code!)
   const hashCfg = decodeCfgFromHash();
   if (hashCfg && hashCfg.apiKey && hashCfg.projectId) {
     localStorage.setItem("bet_firebase_cfg", JSON.stringify(hashCfg));
     return hashCfg;
   }
-  // 2. Check saved localStorage config
   try {
     const saved = localStorage.getItem("bet_firebase_cfg");
     if (saved) {
@@ -792,18 +952,14 @@ function loadFirebaseConfig() {
       if (parsed && parsed.apiKey && parsed.projectId) return parsed;
     }
   } catch (_) {}
-  // 3. Check injected global config if present
-  if (typeof __firebase_config !== "undefined" && __firebase_config) {
-    return typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
-  }
-  return null;
+  return DEFAULT_FIREBASE_CONFIG;
 }
 
 async function initFirebaseEngine(cfg) {
   const banner = document.getElementById("cloudStatusBanner");
   if (!cfg || !cfg.apiKey || !cfg.projectId) {
     cloudEnabled = false;
-    banner.innerHTML = `<span style="color:#FDE68A;">&#9888;&#65039; Cloud Live Server Not Connected Yet.</span> Tap <strong>Connect Firebase Live Config</strong> below to paste your Firebase config (or play Offline Table Mode).`;
+    banner.innerHTML = `<span style="color:#FDE68A;">&#9888;&#65039; Cloud Live Server Not Connected Yet.</span> Tap <strong>Connect Firebase Live Config</strong> below.`;
     return;
   }
   try {
@@ -849,13 +1005,21 @@ document.getElementById("btnClearFirebaseConfig").onclick = () => {
   initFirebaseEngine(null);
 };
 
-// Boot Firebase on load
 initFirebaseEngine(loadFirebaseConfig());
 
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   document.getElementById("bottomNav").classList.toggle("show", id === "screenGame");
+}
+
+function showLiveToast(text) {
+  const el = document.getElementById("liveToast");
+  if (!el || !text) return;
+  el.textContent = text;
+  el.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3800);
 }
 
 function setMsg(elId, msg, isGood=false) {
@@ -890,7 +1054,7 @@ document.getElementById("btnAnonSignIn").onclick = async () => {
   try {
     await signInAnonymously(auth);
   } catch (e) {
-    setMsg("authStatus", `Auth error: ${e.message}. Enable Anonymous sign-in in Firebase Console -> Authentication.`);
+    setMsg("authStatus", `Auth error: ${e.message}`);
   }
 };
 
@@ -922,8 +1086,8 @@ function activateOfflineMode(defaultName) {
   profile.username = defaultName;
   offlinePlayers = [
     { uid:"P1", name:defaultName, cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:7, taskId:1, taskDone:false, loans:[], msmeUsed:0 },
-    { uid:"P2", name:"R",         cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:4, taskId:2, taskDone:false, loans:[], msmeUsed:0 },
-    { uid:"P3", name:"Meera",     cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:2, taskId:3, taskDone:false, loans:[], msmeUsed:0 },
+    { uid:"P2", name:"Akshit",    cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:4, taskId:2, taskDone:false, loans:[], msmeUsed:0 },
+    { uid:"P3", name:"Rituraj",   cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:2, taskId:3, taskDone:false, loans:[], msmeUsed:0 },
     { uid:"P4", name:"Aarav",     cash:15000, lapsCompleted:0, tradesThisLap:0, tradesCompleted:0, legacyId:10, taskId:4, taskDone:false, loans:[], msmeUsed:0 }
   ];
   offlineActiveUid = "P1";
@@ -935,7 +1099,7 @@ function activateOfflineMode(defaultName) {
     props: {},
     contract: null,
     pendingEvent: null,
-    txs: [{ id:"t0", text:"Offline 4-Seat Table initialized with ₹15,000 capital per player.", time: nowTime() }]
+    txs: [{ id:"t0", text:"Offline 4-Seat Table initialized with ₹15,000 capital per player.", time: nowTime(), type:"alert" }]
   };
   const sw = document.getElementById("offlineSeatSwitch");
   sw.style.display = "inline-block";
@@ -1072,7 +1236,7 @@ document.getElementById("btnCreateAndJoin").onclick = async () => {
     props: {},
     contract: null,
     pendingEvent: null,
-    txs: [{ id: String(Date.now()), text: `${me.name} created Room #${code} (₹15,000 capital).`, time: nowTime() }],
+    txs: [{ id: String(Date.now()), text: `${me.name} created Room #${code} (₹15,000 capital).`, time: nowTime(), type: "alert" }],
     createdAt: serverTimestamp()
   });
   await setDoc(doc(db, "bet_users", currentUser.uid), { activeRoomId: code }, { merge: true });
@@ -1114,7 +1278,7 @@ async function joinRoomByCode(code) {
         msmeUsed: 0,
         loans: []
       },
-      txs: arrayUnion({ id: String(Date.now()), text: `${profile.username} joined the room.`, time: nowTime() })
+      txs: arrayUnion({ id: String(Date.now()), text: `${profile.username} joined the room.`, time: nowTime(), type: "alert" })
     });
   }
   await setDoc(doc(db, "bet_users", currentUser.uid), { activeRoomId: code }, { merge: true });
@@ -1124,9 +1288,20 @@ async function joinRoomByCode(code) {
 function subscribeToRoom(code) {
   if (unsubRoom) unsubRoom();
   currentRoomId = code;
-  unsubRoom = onSnapshot(doc(db, "bet_rooms", code), (snap) => {
+  lastSeenTxId = null;
+  unsubRoom = onSnapshot(doc(db, "bet_rooms", code), { includeMetadataChanges: false }, (snap) => {
     if (!snap.exists()) { showScreen("screenHome"); return; }
     roomData = snap.data();
+
+    const txs = roomData.txs || [];
+    if (txs.length > 0) {
+      const latest = txs[0];
+      if (lastSeenTxId && latest.id !== lastSeenTxId && roomData.status === "PLAYING") {
+        showLiveToast(latest.text);
+      }
+      lastSeenTxId = latest.id;
+    }
+
     if (roomData.status === "LOBBY") {
       renderLobby();
       showScreen("screenLobby");
@@ -1135,6 +1310,21 @@ function subscribeToRoom(code) {
     }
   });
 }
+
+// Manual force-sync button (only needed if mobile data drops temporarily)
+document.getElementById("btnManualSync").onclick = async () => {
+  if (offlineMode || !currentRoomId || !db) return;
+  try {
+    const snap = await getDoc(doc(db, "bet_rooms", currentRoomId));
+    if (snap.exists()) {
+      roomData = snap.data();
+      renderGame();
+      showLiveToast("Synced live with server!");
+    }
+  } catch (e) {
+    showLiveToast("Sync error: " + e.message);
+  }
+};
 
 function buildInviteLink(code) {
   const customBase = (localStorage.getItem("bet_public_host_url") || "").trim();
@@ -1196,7 +1386,7 @@ document.getElementById("btnShareLink").onclick = async () => {
   if (navigator.share) {
     try { await navigator.share({ title:"Bharat Empire Tycoon Room", text:`Join Room #${currentRoomId}`, url: link }); return; } catch (_) {}
   }
-  try { await navigator.clipboard.writeText(link); setMsg("lobbyStatus", "Invite link (with live database config) copied!", true); }
+  try { await navigator.clipboard.writeText(link); setMsg("lobbyStatus", "Invite link copied!", true); }
   catch (_) { setMsg("lobbyStatus", link, true); }
 };
 
@@ -1211,10 +1401,10 @@ document.getElementById("btnLeaveLobby").onclick = async () => {
 
 document.getElementById("btnStartGame").onclick = async () => {
   if (!cloudEnabled || !currentUser || !currentRoomId) return;
-  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
-    status: "PLAYING",
-    txs: arrayUnion({ id: String(Date.now()), text: "Host started the match — room locked to new joins!", time: nowTime() })
-  });
+  await mutateRoom((data) => {
+    data.status = "PLAYING";
+    return "Host started the match — room locked to new joins!";
+  }, "", "alert");
 };
 
 function openReconnectModal(roomCode, status) {
@@ -1288,7 +1478,7 @@ function calcNetWorthForState(playersMap, props, uid) {
 function calcTaxForState(playersMap, props, uid, kind) {
   const p = playersMap[uid];
   if (!p) return 0;
-  if (p.taskDone && Number(p.taskId) === 6) return 0; // Task #6 Sovereign Financier
+  if (p.taskDone && Number(p.taskId) === 6) return 0;
   const sets = getCompleteSetsFromProps(props, uid);
   let tax = 0;
   if (kind === "income") {
@@ -1309,51 +1499,68 @@ function calcTaxForState(playersMap, props, uid, kind) {
   return tax;
 }
 
-// ==================== ATOMIC MUTATION ENGINE ====================
-async function mutateRoom(fn, logText, logType="") {
+// ==================== REAL-TIME ATOMIC MUTATION ENGINE ====================
+async function mutateRoom(fn, fallbackLogText="", logType="money") {
+  let finalLog = fallbackLogText;
+
   if (offlineMode) {
     const pMap = getPlayersMap();
     const proxyData = { ...roomData, players: pMap };
-    fn(proxyData);
+    const returnedLog = fn(proxyData);
+    if (typeof returnedLog === "string" && returnedLog.trim()) finalLog = returnedLog.trim();
     roomData = proxyData;
     offlinePlayers = Object.values(proxyData.players);
-    if (logText) {
-      roomData.txs = [{ id: String(Date.now()), text: logText, time: nowTime(), type: logType }, ...(roomData.txs || [])].slice(0, 100);
+    if (finalLog) {
+      const entry = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2,6),
+        text: finalLog,
+        time: nowTime(),
+        type: logType
+      };
+      roomData.txs = [entry, ...(roomData.txs || [])].slice(0, 120);
+      showLiveToast(finalLog);
     }
     renderGame();
-    return;
+    return finalLog;
   }
+
   const ref = doc(db, "bet_rooms", currentRoomId);
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists()) throw new Error("Room missing.");
     const data = snap.data();
-    fn(data);
-    if (logText) {
-      data.txs = [{ id: String(Date.now()) + "_" + Math.random().toString(36).slice(2,6), text: logText, time: nowTime(), type: logType }, ...(data.txs || [])].slice(0, 100);
+    const returnedLog = fn(data);
+    if (typeof returnedLog === "string" && returnedLog.trim()) finalLog = returnedLog.trim();
+    if (finalLog) {
+      const entry = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2,6),
+        text: finalLog,
+        time: nowTime(),
+        type: logType
+      };
+      data.txs = [entry, ...(data.txs || [])].slice(0, 120);
     }
     tx.set(ref, data);
   });
+  return finalLog;
 }
 
 // ==================== BHARAT HQ & EXPRESS FLIGHT ====================
 async function processBharatHq(mode) {
-  // mode: "pass" | "land" | "express"
   const uid = getEffectiveUid();
   if (!uid) return;
-  let msg = "";
-  await mutateRoom((data) => {
+  const logMsg = await mutateRoom((data) => {
     const p = data.players[uid];
-    if (!p) return;
+    if (!p) return "";
     p.lapsCompleted = Number(p.lapsCompleted || 0) + 1;
-    p.tradesThisLap = 0; // Reset lap trade counter
+    p.tradesThisLap = 0;
 
     let salary = (p.taskDone && Number(p.taskId) === 5) ? 2000 : 1600;
     const props = data.props || {};
     if (props["railway"]?.owner === uid && !props["railway"]?.mortgaged && props["transport"]?.owner !== uid) {
-      salary += 200; // Solo Railway +₹200 bonus (applies on Pass, Land, and Express Flight!)
+      salary += 200;
     }
-    const exactBonus = mode === "land" ? 400 : 0; // Only regular exact landing gets +₹400
+    const exactBonus = mode === "land" ? 400 : 0;
 
     const compSets = getCompleteSetsFromProps(props, uid);
     let holdTax = 0;
@@ -1365,20 +1572,24 @@ async function processBharatHq(mode) {
     p.cash = Number(p.cash || 0) + salary + exactBonus - holdTax;
     (p.loans || []).forEach(l => { l.turnsLeft = Math.max(0, Number(l.turnsLeft || 1) - 1); });
 
+    let extraNote = "";
     if (data.contract && data.contract.active) {
       data.contract.crossedUids = data.contract.crossedUids || [];
       if (!data.contract.crossedUids.includes(uid)) data.contract.crossedUids.push(uid);
       const activeUids = Object.keys(data.players);
       if (activeUids.every(u => data.contract.crossedUids.includes(u))) {
         data.contract.active = false;
-        msg += ` [Spice Market "${data.contract.title}" ended — all players crossed Bharat HQ!]`;
+        extraNote = ` [Spice Market "${data.contract.title}" ended — all players crossed HQ!]`;
       }
     }
 
-    const label = mode === "land" ? "LANDED ON Bharat HQ (+₹400 exact bonus + 1 bonus trade)" : (mode === "express" ? "took Express Flight to Bharat HQ" : "passed Bharat HQ");
-    msg = `${p.name} ${label} (Lap #${p.lapsCompleted}): +₹${(salary + exactBonus).toLocaleString()}${holdTax ? ` − ₹${holdTax} Conglomerate Holding Tax` : ""}.${msg}`;
-  }, msg, "alert");
-  setMsg("bankStatus", msg, true);
+    const label = mode === "land"
+      ? "LANDED ON Bharat HQ (+₹400 exact bonus + 1 bonus trade)"
+      : (mode === "express" ? "took Express Flight to Bharat HQ" : "passed Bharat HQ");
+    return `💰 ${p.name} ${label} (Lap #${p.lapsCompleted}): +₹${(salary + exactBonus).toLocaleString()}${holdTax ? ` − ₹${holdTax} Holding Tax` : ""} (New Cash: ₹${p.cash.toLocaleString()}).${extraNote}`;
+  }, "", "money");
+
+  setMsg("bankStatus", logMsg, true);
 }
 
 document.getElementById("btnPassHq").onclick = () => processBharatHq("pass");
@@ -1395,22 +1606,22 @@ document.getElementById("btnSendMoney").onclick = async () => {
   const uid = getEffectiveUid();
   const amt = parseInt(document.getElementById("transferAmountInput").value, 10);
   if (!amt || amt <= 0) { setMsg("bankStatus", "Enter a valid rupee amount."); return; }
-  let msg = "";
+
   await mutateRoom((data) => {
     const sender = data.players[uid];
     if (!sender || sender.cash < amt) throw new Error("Insufficient cash balance.");
     sender.cash -= amt;
     if (selectedPayUid === "BANK") {
-      msg = `${sender.name} paid ₹${amt.toLocaleString()} to the Bank.`;
+      return `💸 ${sender.name} paid ₹${amt.toLocaleString()} to the Bank (Cash left: ₹${sender.cash.toLocaleString()}).`;
     } else {
       const rec = data.players[selectedPayUid];
       if (!rec) throw new Error("Recipient not found.");
       rec.cash = Number(rec.cash || 0) + amt;
-      msg = `${sender.name} transferred ₹${amt.toLocaleString()} to ${rec.name}.`;
+      return `💸 ${sender.name} paid ₹${amt.toLocaleString()} to ${rec.name} (${sender.name}: ₹${sender.cash.toLocaleString()} | ${rec.name}: ₹${rec.cash.toLocaleString()}).`;
     }
-  }, msg).then(() => {
+  }, "", "money").then((logTxt) => {
     document.getElementById("transferAmountInput").value = "";
-    setMsg("bankStatus", "Payment completed!", true);
+    setMsg("bankStatus", logTxt || "Payment completed!", true);
   }).catch(e => setMsg("bankStatus", e.message));
 };
 
@@ -1418,14 +1629,14 @@ document.getElementById("btnReceiveBank").onclick = async () => {
   const uid = getEffectiveUid();
   const amt = parseInt(document.getElementById("transferAmountInput").value, 10);
   if (!amt || amt <= 0) { setMsg("bankStatus", "Enter a valid rupee amount."); return; }
-  let msg = "";
+
   await mutateRoom((data) => {
     const p = data.players[uid];
     p.cash = Number(p.cash || 0) + amt;
-    msg = `${p.name} collected ₹${amt.toLocaleString()} from the Bank.`;
-  }, msg).then(() => {
+    return `🏦 ${p.name} received ₹${amt.toLocaleString()} from the Bank (New Cash: ₹${p.cash.toLocaleString()}).`;
+  }, "", "money").then((logTxt) => {
     document.getElementById("transferAmountInput").value = "";
-    setMsg("bankStatus", "Credited from Bank!", true);
+    setMsg("bankStatus", logTxt || "Credited from Bank!", true);
   }).catch(e => setMsg("bankStatus", e.message));
 };
 
@@ -1438,7 +1649,6 @@ function executeApprovedTrade(data, tr) {
   if (pB.cash < tr.receiveCash) throw new Error(`${pB.name} lacks ₹${tr.receiveCash} cash.`);
 
   data.props = data.props || {};
-  // Verify ownership & no buildings on traded color sets
   for (const id of tr.giveProps) {
     if (data.props[id]?.owner !== tr.fromUid) throw new Error(`${pA.name} no longer owns ${id}.`);
     const sp = PROPERTIES.find(x => x.id === id);
@@ -1459,13 +1669,11 @@ function executeApprovedTrade(data, tr) {
   const prevSetsA = getCompleteSetsFromProps(data.props, tr.fromUid);
   const prevSetsB = getCompleteSetsFromProps(data.props, tr.toUid);
 
-  // Transfer deeds & cash
   tr.giveProps.forEach(id => { data.props[id].owner = tr.toUid; });
   tr.receiveProps.forEach(id => { data.props[id].owner = tr.fromUid; });
   pA.cash = pA.cash - tr.giveCash + tr.receiveCash;
   pB.cash = pB.cash - tr.receiveCash + tr.giveCash;
 
-  // Deal Dividend (+₹250 each if at least 1 deed traded; +₹500/+₹250 on Dalal Brokerage Opt 1)
   let divNote = "";
   const totalDeeds = tr.giveProps.length + tr.receiveProps.length;
   if (totalDeeds > 0) {
@@ -1478,7 +1686,6 @@ function executeApprovedTrade(data, tr) {
     divNote = ` [Deal Dividend: +₹${divA} ${pA.name}, +₹${divB} ${pB.name}]`;
   }
 
-  // Check 5-Set Completion Bonus (+₹500 + 1 Free Office on newly completed set)
   const newSetsA = getCompleteSetsFromProps(data.props, tr.fromUid).filter(s => !prevSetsA.includes(s));
   const newSetsB = getCompleteSetsFromProps(data.props, tr.toUid).filter(s => !prevSetsB.includes(s));
   newSetsA.forEach(s => {
@@ -1530,7 +1737,7 @@ document.getElementById("btnProposeTrade").onclick = async () => {
   const partner = pMap[partnerUid];
   const allowed = getAllowedTradesPerLap(roomData.props || {}, uid);
   if (tradeType === "standard" && Number(me.tradesThisLap || 0) >= allowed) {
-    setMsg("tradeStatus", `You already used ${me.tradesThisLap}/${allowed} standard trade(s) this lap. Use Bonus Trade or pass Bharat HQ.`);
+    setMsg("tradeStatus", `You already used ${me.tradesThisLap}/${allowed} standard trade(s) this lap.`);
     return;
   }
 
@@ -1549,16 +1756,15 @@ document.getElementById("btnProposeTrade").onclick = async () => {
   };
 
   if (offlineMode) {
-    let summary = "";
-    await mutateRoom((data) => { summary = executeApprovedTrade(data, tradePayload); }, summary, "alert");
+    await mutateRoom((data) => executeApprovedTrade(data, tradePayload), "", "deed");
     setMsg("tradeStatus", "Offline trade executed!", true);
     return;
   }
 
-  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
-    pendingEvent: tradePayload,
-    txs: arrayUnion({ id: String(Date.now()), text: `${me.name} sent a Trade Proposal to ${partner.name}...`, time: nowTime(), type: "alert" })
-  });
+  await mutateRoom((data) => {
+    data.pendingEvent = tradePayload;
+    return `🤝 ${me.name} sent a Trade Proposal to ${partner.name} (waiting for confirmation)...`;
+  }, "", "deed");
   setMsg("tradeStatus", `Trade proposal sent to ${partner.name} for confirmation!`, true);
 };
 
@@ -1588,14 +1794,15 @@ document.getElementById("btnProposeTaskComplete").onclick = async () => {
     await mutateRoom((data) => {
       data.players[uid].taskDone = true;
       data.players[uid].cash += 2500;
-    }, `🏆 EMPIRE TASK #${me.taskId} VERIFIED COMPLETE by ${me.name}! (+₹2,500 Cash & +₹1,500 Net Worth)`, "alert");
+      return `🏆 EMPIRE TASK #${me.taskId} VERIFIED COMPLETE by ${me.name}! (+₹2,500 Cash & +₹1,500 Net Worth)`;
+    }, "", "alert");
     return;
   }
 
-  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
-    pendingEvent: claimPayload,
-    txs: arrayUnion({ id: String(Date.now()), text: `${me.name} proposed completion of Secret Empire Task #${me.taskId} — waiting for table confirmation!`, time: nowTime(), type: "alert" })
-  });
+  await mutateRoom((data) => {
+    data.pendingEvent = claimPayload;
+    return `🏆 ${me.name} proposed completion of Secret Empire Task #${me.taskId} — waiting for table confirmation!`;
+  }, "", "alert");
 };
 
 document.getElementById("btnProposeTaskSwap").onclick = async () => {
@@ -1623,15 +1830,16 @@ document.getElementById("btnProposeTaskSwap").onclick = async () => {
       if (payFee) data.players[uid].cash -= 500;
       data.players[uid].taskId = newTaskId;
       data.players[uid].taskDone = false;
-    }, `🔄 ${me.name} swapped Secret Empire Task #${me.taskId} -> Task #${newTaskId}${payFee ? " (−₹500 swap fee)" : ""}.`, "alert");
+      return `🔄 ${me.name} swapped Secret Empire Task #${me.taskId} -> Task #${newTaskId}${payFee ? " (−₹500 swap fee)" : ""}.`;
+    }, "", "alert");
     document.getElementById("taskSwapDrawer").style.display = "none";
     return;
   }
 
-  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
-    pendingEvent: swapPayload,
-    txs: arrayUnion({ id: String(Date.now()), text: `${me.name} requested table confirmation to swap Secret Task #${me.taskId} -> Task #${newTaskId}.`, time: nowTime(), type: "alert" })
-  });
+  await mutateRoom((data) => {
+    data.pendingEvent = swapPayload;
+    return `🔄 ${me.name} requested table confirmation to swap Secret Task #${me.taskId} -> Task #${newTaskId}.`;
+  }, "", "alert");
   document.getElementById("taskSwapDrawer").style.display = "none";
 };
 
@@ -1640,7 +1848,7 @@ window.buyProperty = async (propId) => {
   const uid = getEffectiveUid();
   const sp = PROPERTIES.find(x => x.id === propId);
   if (!sp) return;
-  let msg = "";
+
   await mutateRoom((data) => {
     data.props = data.props || {};
     if (data.props[propId]?.owner) throw new Error(`${sp.name} is already owned.`);
@@ -1648,14 +1856,14 @@ window.buyProperty = async (propId) => {
     if (p.cash < sp.cost) throw new Error(`Need ₹${sp.cost.toLocaleString()} to buy ${sp.name}.`);
     p.cash -= sp.cost;
     data.props[propId] = { owner: uid, bldg: "None", mortgaged: false };
-    msg = `🏙️ ${p.name} bought ${sp.name} (${sp.set} • ${sp.dir}) for ₹${sp.cost.toLocaleString()}.`;
-  }, msg, "alert").catch(e => alert(e.message));
+    return `🏙️ ${p.name} bought ${sp.name} (${sp.set} • ${sp.dir}) for ₹${sp.cost.toLocaleString()} (Cash left: ₹${p.cash.toLocaleString()}).`;
+  }, "", "deed").catch(e => alert(e.message));
 };
 
 window.actionDeed = async (propId, act) => {
   const uid = getEffectiveUid();
   const sp = PROPERTIES.find(x => x.id === propId);
-  let msg = "";
+
   await mutateRoom((data) => {
     const p = data.players[uid];
     const pr = data.props[propId];
@@ -1668,32 +1876,33 @@ window.actionDeed = async (propId, act) => {
       if (pr.bldg !== "None") throw new Error("Already built.");
       if (p.cash < sp.offCost) throw new Error("Insufficient cash.");
       p.cash -= sp.offCost; pr.bldg = "Office";
-      msg = `🏢 ${p.name} built an Office on ${sp.name} (₹${sp.offCost.toLocaleString()}).`;
+      return `🏢 ${p.name} built an Office on ${sp.name} for ₹${sp.offCost.toLocaleString()}.`;
     } else if (act === "godown") {
       if (unmortInSet < 5) throw new Error("Need all 5 unmortgaged cities in set to build Godowns.");
       if (pr.bldg !== "Office") throw new Error("Build an Office first.");
       if (p.cash < sp.gdCost) throw new Error("Insufficient cash.");
       p.cash -= sp.gdCost; pr.bldg = "Godown";
       const firstGodown = !setCities.some(x => x.id !== propId && data.props[x.id]?.bldg === "Godown");
-      msg = `🏭 ${p.name} built a Godown on ${sp.name} (₹${sp.gdCost.toLocaleString()})${firstGodown ? " [💥 CHAOS SYSTEM TRIGGERED FOR " + sp.set.toUpperCase() + " SET!]" : ""}.`;
+      return `🏭 ${p.name} built a Godown on ${sp.name} for ₹${sp.gdCost.toLocaleString()}${firstGodown ? " [💥 CHAOS SYSTEM TRIGGERED FOR " + sp.set.toUpperCase() + " SET!]" : ""}.`;
     } else if (act === "bungalow") {
       const isConv = pr.bldg === "Godown";
       const cost = isConv ? (Number(p.legacyId) === 9 ? 100 : (sp.bgCost - sp.gdCost)) : (Number(p.legacyId) === 9 ? sp.gdCost : sp.bgCost);
       if (!isConv && pr.bldg !== "Office") throw new Error("Build an Office first.");
       if (p.cash < cost) throw new Error("Insufficient cash.");
       p.cash -= cost; pr.bldg = "Bungalow";
-      msg = `🏰 ${p.name} ${isConv ? "converted Godown to Bungalow" : "built a Bungalow"} on ${sp.name} (₹${cost.toLocaleString()}).`;
+      return `🏰 ${p.name} ${isConv ? "converted Godown to Bungalow" : "built a Bungalow"} on ${sp.name} for ₹${cost.toLocaleString()}.`;
     } else if (act === "mort") {
       if (pr.bldg !== "None") throw new Error("Clear buildings before mortgaging.");
       pr.mortgaged = true; p.cash += sp.mort;
-      msg = `🔒 ${p.name} mortgaged ${sp.name} (+₹${sp.mort.toLocaleString()}).`;
+      return `🔒 ${p.name} mortgaged ${sp.name} (+₹${sp.mort.toLocaleString()}).`;
     } else if (act === "unmort") {
       const fee = sp.unmort + (Number(p.legacyId) === 3 ? 150 : 0);
       if (p.cash < fee) throw new Error("Insufficient cash to unmortgage.");
       p.cash -= fee; pr.mortgaged = false;
-      msg = `🔓 ${p.name} unmortgaged ${sp.name} (₹${fee.toLocaleString()}).`;
+      return `🔓 ${p.name} unmortgaged ${sp.name} for ₹${fee.toLocaleString()}.`;
     }
-  }, msg, "alert").catch(e => alert(e.message));
+    return "";
+  }, "", "deed").catch(e => alert(e.message));
 };
 
 document.getElementById("btnGrantBonusTrade").onclick = async () => {
@@ -1701,7 +1910,8 @@ document.getElementById("btnGrantBonusTrade").onclick = async () => {
   await mutateRoom((data) => {
     const p = data.players[uid];
     p.tradesThisLap = Math.max(-1, Number(p.tradesThisLap || 0) - 1);
-  }, `🎟️ ${getPlayersMap()[uid]?.name} gained +1 Bonus Trade slot.`, "alert");
+    return `🎟️ ${p.name} gained +1 Bonus Trade slot.`;
+  }, "", "alert");
 };
 
 // Spice Market Consensus Vote
@@ -1712,12 +1922,13 @@ document.getElementById("btnRequestContract").onclick = async () => {
   if (offlineMode) {
     await mutateRoom((data) => {
       data.contract = { active:true, key:c.key, title:c.title, desc:c.desc, crossedUids:[] };
-    }, `🌶️ Spice Market ACTIVATED: ${c.title} (${c.desc})`, "alert");
+      return `🌶️ Spice Market ACTIVATED: ${c.title} (${c.desc})`;
+    }, "", "alert");
     return;
   }
   const pMap = roomData.players || {};
-  await updateDoc(doc(db, "bet_rooms", currentRoomId), {
-    pendingEvent: {
+  await mutateRoom((data) => {
+    data.pendingEvent = {
       kind: "spice_market",
       id: "sm_" + Date.now(),
       requesterUid: uid,
@@ -1727,27 +1938,28 @@ document.getElementById("btnRequestContract").onclick = async () => {
       desc: c.desc,
       votes: { [uid]: "yes" },
       totalPlayers: Object.keys(pMap).length
-    }
-  });
+    };
+    return `🌶️ ${pMap[uid]?.name || "Player"} proposed Spice Market: ${c.title} (voting...)`;
+  }, "", "alert");
 };
 
 async function stopContractNow() {
   await mutateRoom((data) => {
     if (data.contract) data.contract.active = false;
     data.pendingEvent = null;
-  }, "Active Spice Market Contract manually stopped.", "danger");
+    return "Active Spice Market Contract manually stopped.";
+  }, "", "danger");
 }
 document.getElementById("btnStopContractTop").onclick = stopContractNow;
 document.getElementById("btnStopContractTab").onclick = stopContractNow;
 
-// Unified Consensus Handler (Trades, Task Completion, Task Swap, Spice Market)
+// Unified Consensus Handler
 function checkPendingEvents() {
   if (!roomData || !roomData.pendingEvent || offlineMode) return;
   const ev = roomData.pendingEvent;
   const uid = getEffectiveUid();
   const isHost = roomData.hostUid === uid;
 
-  // 1. Player-to-Player Trade Proposal
   if (ev.kind === "trade") {
     if (ev.toUid === uid && handledEventKey !== ev.id) {
       const giveNames = ev.giveProps.map(id => PROPERTIES.find(x => x.id === id)?.name || id);
@@ -1768,11 +1980,11 @@ function checkPendingEvents() {
       document.getElementById("btnAcceptTrade").onclick = async () => {
         handledEventKey = ev.id;
         document.getElementById("modalBackdrop").classList.remove("open");
-        let logTxt = "";
         await mutateRoom((data) => {
-          logTxt = executeApprovedTrade(data, ev);
+          const logTxt = executeApprovedTrade(data, ev);
           data.pendingEvent = null;
-        }, logTxt, "alert").catch(e => alert(e.message));
+          return logTxt;
+        }, "", "deed").catch(e => alert(e.message));
       };
       document.getElementById("btnRejectTrade").onclick = async () => {
         handledEventKey = ev.id;
@@ -1786,21 +1998,21 @@ function checkPendingEvents() {
             penaltyTxt = ` (${toP.name} paid ₹100 Trade Magnate #4 rejection fee)`;
           }
           data.pendingEvent = null;
-        }, `${ev.toName} rejected ${ev.fromName}'s trade proposal.`, "danger");
+          return `❌ ${ev.toName} rejected ${ev.fromName}'s trade proposal.${penaltyTxt}`;
+        }, "", "danger");
       };
     }
     return;
   }
 
-  // 2. Consensus Votes (Task Completion, Task Swap, Spice Market)
   const votes = ev.votes || {};
   const vals = Object.values(votes);
   if (vals.includes("no") && isHost && handledEventKey !== ev.id) {
     handledEventKey = ev.id;
-    updateDoc(doc(db, "bet_rooms", currentRoomId), {
-      pendingEvent: null,
-      txs: arrayUnion({ id: String(Date.now()), text: `❌ Table REJECTED ${ev.claimantName || ev.requesterName}'s request (${ev.kind}).`, time: nowTime(), type: "danger" })
-    });
+    mutateRoom((data) => {
+      data.pendingEvent = null;
+      return `❌ Table REJECTED ${ev.claimantName || ev.requesterName}'s request (${ev.kind}).`;
+    }, "", "danger");
     return;
   }
   if (vals.length >= ev.totalPlayers && vals.every(x => x === "yes") && isHost && handledEventKey !== ev.id) {
@@ -1810,7 +2022,8 @@ function checkPendingEvents() {
         const p = data.players[ev.claimantUid];
         if (p) { p.taskDone = true; p.cash = Number(p.cash || 0) + 2500; }
         data.pendingEvent = null;
-      }, `🏆 EMPIRE TASK #${ev.taskId} CONFIRMED BY TABLE! ${ev.claimantName} gained +₹2,500 Cash & +₹1,500 Net Worth.`, "alert");
+        return `🏆 EMPIRE TASK #${ev.taskId} CONFIRMED BY TABLE! ${ev.claimantName} gained +₹2,500 Cash & +₹1,500 Net Worth.`;
+      }, "", "alert");
     } else if (ev.kind === "task_swap") {
       mutateRoom((data) => {
         const p = data.players[ev.claimantUid];
@@ -1820,17 +2033,18 @@ function checkPendingEvents() {
           p.taskDone = false;
         }
         data.pendingEvent = null;
-      }, `🔄 TABLE CONFIRMED: ${ev.claimantName} swapped Secret Empire Task #${ev.oldTaskId} -> Task #${ev.newTaskId}${ev.payFee ? " (−₹500)" : ""}.`, "alert");
+        return `🔄 TABLE CONFIRMED: ${ev.claimantName} swapped Secret Empire Task #${ev.oldTaskId} -> Task #${ev.newTaskId}${ev.payFee ? " (−₹500)" : ""}.`;
+      }, "", "alert");
     } else if (ev.kind === "spice_market") {
       mutateRoom((data) => {
         data.pendingEvent = null;
         data.contract = { active:true, key:ev.contractKey, title:ev.title, desc:ev.desc, crossedUids:[] };
-      }, `🌶️ Spice Market APPROVED & ACTIVE: ${ev.title} (${ev.desc})`, "alert");
+        return `🌶️ Spice Market APPROVED & ACTIVE: ${ev.title} (${ev.desc})`;
+      }, "", "alert");
     }
     return;
   }
 
-  // Prompt current player if they haven't voted yet
   if (!votes[uid] && handledEventKey !== ev.id) {
     const box = document.getElementById("modalContent");
     let title = "Table Confirmation Required";
@@ -1867,7 +2081,6 @@ function checkPendingEvents() {
 document.getElementById("btnTakeStdLoan").onclick = async () => {
   const uid = getEffectiveUid();
   const princ = parseInt(document.getElementById("stdLoanSelect").value, 10);
-  let msg = "";
   await mutateRoom((data) => {
     const p = data.players[uid];
     p.loans = p.loans || [];
@@ -1877,13 +2090,12 @@ document.getElementById("btnTakeStdLoan").onclick = async () => {
     const turns = princ <= 2000 ? 3 : (princ <= 4000 ? 5 : 7);
     p.cash += princ;
     p.loans.push({ id:"L"+Date.now(), label:"Bank Loan", principal:princ, due, turnsLeft:turns });
-    msg = `💳 ${p.name} took a ₹${princ.toLocaleString()} Bank Loan (due ₹${due.toLocaleString()} in ${turns} laps).`;
-  }, msg).catch(e => alert(e.message));
+    return `💳 ${p.name} took a ₹${princ.toLocaleString()} Bank Loan (due ₹${due.toLocaleString()} in ${turns} laps).`;
+  }, "", "money").catch(e => alert(e.message));
 };
 
 document.getElementById("btnTakeMsmeLoan").onclick = async () => {
   const uid = getEffectiveUid();
-  let msg = "";
   await mutateRoom((data) => {
     const p = data.players[uid];
     p.loans = p.loans || [];
@@ -1894,46 +2106,87 @@ document.getElementById("btnTakeMsmeLoan").onclick = async () => {
     p.cash += 2000;
     p.msmeUsed = Number(p.msmeUsed || 0) + 1;
     p.loans.push({ id:"MSME"+Date.now(), label:"MSME Revival (0%)", principal:2000, due:2000, turnsLeft:5, isMsme:true });
-    msg = `🏦 ${p.name} unlocked & took a 0% MSME Revival Loan of ₹2,000 (due in 5 laps, ${p.msmeUsed}/2 used).`;
-  }, msg, "alert").catch(e => alert(e.message));
+    return `🏦 ${p.name} unlocked & took a 0% MSME Revival Loan of ₹2,000 (due in 5 laps, ${p.msmeUsed}/2 used).`;
+  }, "", "money").catch(e => alert(e.message));
 };
 
 window.repayLoan = async (loanId) => {
   const uid = getEffectiveUid();
-  let msg = "";
   await mutateRoom((data) => {
     const p = data.players[uid];
     const idx = (p.loans || []).findIndex(l => l.id === loanId);
-    if (idx === -1) return;
+    if (idx === -1) return "";
     const loan = p.loans[idx];
     if (p.cash < loan.due) throw new Error("Insufficient cash to repay loan.");
     p.cash -= loan.due;
     p.loans.splice(idx, 1);
-    msg = `✅ ${p.name} repaid ${loan.label} of ₹${loan.due.toLocaleString()}.`;
-  }, msg).catch(e => alert(e.message));
+    return `✅ ${p.name} repaid ${loan.label} of ₹${loan.due.toLocaleString()}.`;
+  }, "", "money").catch(e => alert(e.message));
 };
 
 async function payTax(kind) {
   const uid = getEffectiveUid();
   const amt = calcTaxForState(getPlayersMap(), roomData.props || {}, uid, kind);
-  let msg = "";
   await mutateRoom((data) => {
     const p = data.players[uid];
     if (p.cash < amt) throw new Error(`Insufficient cash for ₹${amt.toLocaleString()} tax.`);
     p.cash -= amt;
-    msg = `🏛️ ${p.name} paid ${kind === "income" ? "Income Tax (Sp. 5)" : "Sales Tax (Sp. 30)"} of ₹${amt.toLocaleString()}.`;
-  }, msg).catch(e => alert(e.message));
+    return `🏛️ ${p.name} paid ${kind === "income" ? "Income Tax (Sp. 5)" : "Sales Tax (Sp. 30)"} of ₹${amt.toLocaleString()} (Cash left: ₹${p.cash.toLocaleString()}).`;
+  }, "", "money").catch(e => alert(e.message));
 }
 document.getElementById("btnPayIncomeTax").onclick = () => payTax("income");
 document.getElementById("btnPaySalesTax").onclick = () => payTax("sales");
 
-// ==================== RENDERING ====================
+// ==================== RENDERING & LOG FILTERS ====================
 window.setMarketFilter = (f) => { marketFilter = f; renderMarket(); };
+
+window.setLogFilter = (f) => {
+  logFilter = f;
+  ["All", "Money", "Deed", "Alert"].forEach(k => {
+    const btn = document.getElementById("logFilter" + k);
+    if (btn) btn.className = (k.toLowerCase() === f) ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm";
+  });
+  renderLogs();
+};
+
+function renderLogs() {
+  const allTxs = (roomData && roomData.txs) ? roomData.txs : [];
+  document.getElementById("txCountBadge").textContent = allTxs.length;
+  document.getElementById("tickerCountPill").textContent = `Log (${allTxs.length})`;
+  document.getElementById("liveTickerText").textContent = allTxs.length > 0
+    ? allTxs[0].text
+    : "Live feed active — all transactions appear here automatically.";
+
+  const filtered = allTxs.filter(tx => {
+    if (logFilter === "all") return true;
+    const t = tx.type || "money";
+    return t === logFilter;
+  });
+  document.getElementById("txHistoryList").innerHTML = filtered.map(tx =>
+    `<div class="log-item ${tx.type || 'money'}"><div>${tx.text}</div><div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">${tx.time || ""}</div></div>`
+  ).join("") || `<div style="color:var(--muted); font-size:0.8rem;">No matching records yet.</div>`;
+}
+
+window.openFullLogModal = () => {
+  const allTxs = (roomData && roomData.txs) ? roomData.txs : [];
+  const box = document.getElementById("modalContent");
+  box.innerHTML = `
+    <h3>📜 Live Room Audit Trail (${allTxs.length})</h3>
+    <p style="font-size:0.76rem; color:var(--muted); margin-top:-4px;">Updates automatically in real time across all phones.</p>
+    <div style="max-height:60dvh; overflow-y:auto; margin-bottom:10px;">
+      ${allTxs.map(tx => `<div class="log-item ${tx.type || 'money'}"><div>${tx.text}</div><div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">${tx.time || ""}</div></div>`).join("") || "No entries yet."}
+    </div>
+    <button class="btn btn-ghost" onclick="document.getElementById('modalBackdrop').classList.remove('open')">Close</button>
+  `;
+  document.getElementById("modalBackdrop").classList.add("open");
+};
+
 window.switchTab = (tabId, btn) => {
   document.querySelectorAll(".game-tab").forEach(t => t.style.display = "none");
   document.getElementById(tabId).style.display = "block";
   document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
   if (tabId === "tabTrade") renderTradeBuilder();
 };
 window.switchTabByName = (tabId) => {
@@ -1958,17 +2211,16 @@ function renderGame() {
 
   document.getElementById("topPlayerCount").textContent = allPlayers.length;
 
-  // Live Player Strip (Tap any player to inspect profile & start trade)
   document.getElementById("livePlayerStrip").innerHTML = allPlayers.map(pl => {
     const ownedCnt = PROPERTIES.filter(sp => props[sp.id]?.owner === pl.uid).length;
     const nw = calcNetWorthForState(pMap, props, pl.uid);
     return `<div class="player-chip-card ${pl.uid===uid?'is-me':''}" onclick="inspectPlayerProfile('${pl.uid}')">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong style="font-size:0.84rem;">${pl.name}${pl.uid===uid?' (You)':''}</strong>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+        <strong style="font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pl.name}${pl.uid===uid?' (You)':''}</strong>
         <span class="pill-tag">#${pl.legacyId}</span>
       </div>
-      <div style="font-size:1.05rem; font-weight:900; color:var(--gold-soft); margin:2px 0;">₹${Number(pl.cash||0).toLocaleString()}</div>
-      <div style="font-size:0.69rem; color:var(--muted);">NW: ₹${nw.toLocaleString()} • Deeds: ${ownedCnt}</div>
+      <div style="font-size:1.1rem; font-weight:900; color:var(--gold-soft); margin:2px 0;">₹${Number(pl.cash||0).toLocaleString()}</div>
+      <div style="font-size:0.71rem; color:var(--muted);">NW: ₹${nw.toLocaleString()} • Deeds: ${ownedCnt}</div>
     </div>`;
   }).join("");
 
@@ -1981,7 +2233,6 @@ function renderGame() {
     document.getElementById("myMetaLine").textContent = `Laps: ${me.lapsCompleted || 0} • Sets: ${sets.length} • Trades: ${me.tradesThisLap || 0}/${allowedTr} • Net Worth: ₹${nw.toLocaleString()}`;
   }
 
-  // Active Spice Market Banner
   const cBanner = document.getElementById("activeContractBanner");
   if (roomData.contract && roomData.contract.active) {
     cBanner.style.display = "block";
@@ -1995,7 +2246,6 @@ function renderGame() {
     cBanner.style.display = "none";
   }
 
-  // Pay Targets
   let targetsHtml = `<div class="target-row ${selectedPayUid==='BANK'?'selected':''}" onclick="selectPay('BANK')"><strong>🏦 Bank</strong><span class="pill-tag">House</span></div>`;
   allPlayers.filter(pl => pl.uid !== uid).forEach(pl => {
     targetsHtml += `<div class="target-row ${selectedPayUid===pl.uid?'selected':''}" onclick="selectPay('${pl.uid}')">
@@ -2005,11 +2255,7 @@ function renderGame() {
   });
   document.getElementById("payTargetsList").innerHTML = targetsHtml;
 
-  // Transaction History
-  document.getElementById("txHistoryList").innerHTML = (roomData.txs || []).map(tx =>
-    `<div class="log-item ${tx.type || ''}"><div>${tx.text}</div><div style="font-size:0.68rem; color:var(--muted);">${tx.time || ""}</div></div>`
-  ).join("") || `<div style="color:var(--muted); font-size:0.78rem;">No transactions yet.</div>`;
-
+  renderLogs();
   renderTradeBuilder();
   renderMarket();
   renderMyDeeds();
@@ -2036,12 +2282,12 @@ function renderTradeBuilder() {
   const myDeeds = PROPERTIES.filter(sp => props[sp.id]?.owner === uid);
   document.getElementById("tradeMyPropsList").innerHTML = myDeeds.length
     ? myDeeds.map(d => `<label class="trade-check-row"><span><input type="checkbox" class="chk-give-prop" value="${d.id}">${d.name} (${d.set})</span><span class="pill-tag">${props[d.id]?.mortgaged ? "Mortgaged" : "₹"+d.cost}</span></label>`).join("")
-    : `<div style="font-size:0.76rem; color:var(--muted);">You own no properties yet.</div>`;
+    : `<div style="font-size:0.78rem; color:var(--muted);">You own no properties yet.</div>`;
 
   const pDeeds = partnerUid ? PROPERTIES.filter(sp => props[sp.id]?.owner === partnerUid) : [];
   document.getElementById("tradePartnerPropsList").innerHTML = pDeeds.length
     ? pDeeds.map(d => `<label class="trade-check-row"><span><input type="checkbox" class="chk-rec-prop" value="${d.id}">${d.name} (${d.set})</span><span class="pill-tag">${props[d.id]?.mortgaged ? "Mortgaged" : "₹"+d.cost}</span></label>`).join("")
-    : `<div style="font-size:0.76rem; color:var(--muted);">Partner owns no properties yet.</div>`;
+    : `<div style="font-size:0.78rem; color:var(--muted);">Partner owns no properties yet.</div>`;
 }
 
 function renderMarket() {
@@ -2055,11 +2301,11 @@ function renderMarket() {
       ? `<span class="pill-tag pill-green">Owned by ${ownerObj.name}${pr.mortgaged ? " (Mort.)" : ""}</span>`
       : `<button class="btn btn-gold btn-sm" onclick="buyProperty('${sp.id}')">Buy ₹${sp.cost.toLocaleString()}</button>`;
     return `<div class="prop-card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <div>
+      <div style="min-width:0;">
         <strong>${sp.name}</strong> <span class="pill-tag">${sp.set} &bull; ${sp.dir}</span>
-        <div style="font-size:0.74rem; color:var(--muted);">Cost: ₹${sp.cost.toLocaleString()} &bull; Base Rent: ₹${sp.rent}</div>
+        <div style="font-size:0.76rem; color:var(--muted); margin-top:2px;">Cost: ₹${sp.cost.toLocaleString()} &bull; Base Rent: ₹${sp.rent}</div>
       </div>
-      <div>${badge}</div>
+      <div style="flex-shrink:0;">${badge}</div>
     </div>`;
   }).join("");
 }
@@ -2069,7 +2315,7 @@ function renderMyDeeds() {
   const props = roomData.props || {};
   const mine = PROPERTIES.filter(sp => props[sp.id]?.owner === uid);
   if (mine.length === 0) {
-    document.getElementById("myDeedsList").innerHTML = `<div style="color:var(--muted); font-size:0.8rem;">No cities or utilities owned yet.</div>`;
+    document.getElementById("myDeedsList").innerHTML = `<div style="color:var(--muted); font-size:0.82rem;">No cities or utilities owned yet.</div>`;
     return;
   }
   document.getElementById("myDeedsList").innerHTML = mine.map(sp => {
@@ -2093,7 +2339,7 @@ function renderMyDeeds() {
       btns += `<button class="btn btn-gold btn-sm" onclick="actionDeed('${sp.id}','unmort')">Unmortgage ₹${sp.unmort}</button>`;
     }
     return `<div class="prop-card">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
         <strong>${sp.name} <span class="pill-tag">${sp.set} • ${sp.dir}</span></strong>
         <span class="pill-tag">${bldgLabel}</span>
       </div>
@@ -2109,10 +2355,9 @@ function renderTools() {
   const me = pMap[uid];
   if (!me) return;
 
-  // Blind Secret Empire Task display (no requirement text revealed!)
   document.getElementById("myTaskBox").innerHTML = `
     <div><strong>Assigned Card:</strong> <span class="pill-tag pill-gold">Secret Empire Task #${me.taskId}</span></div>
-    <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;">
+    <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">
       Read the secret conditions on your physical <strong>Task #${me.taskId}</strong> card. When fulfilled, tap <strong>Propose Task Complete</strong> and show your card to the table for confirmation.
     </div>
     <div style="margin-top:6px;">
@@ -2122,7 +2367,6 @@ function renderTools() {
     </div>`;
   document.getElementById("btnProposeTaskComplete").disabled = !!me.taskDone;
 
-  // MSME Eligibility
   const sets = getCompleteSetsFromProps(props, uid);
   const activeMsme = (me.loans || []).some(l => l.isMsme);
   const usedMsme = Number(me.msmeUsed || 0);
@@ -2138,7 +2382,7 @@ function renderTools() {
   document.getElementById("btnTakeMsmeLoan").disabled = !eligible;
 
   document.getElementById("activeLoansList").innerHTML = (me.loans || []).map(l =>
-    `<div class="prop-card" style="display:flex; justify-content:space-between; align-items:center;">
+    `<div class="prop-card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <div><strong>${l.label}</strong>: Due ₹${l.due.toLocaleString()} (${l.turnsLeft} laps left)</div>
       <button class="btn btn-green btn-sm" onclick="repayLoan('${l.id}')">Repay</button>
     </div>`
@@ -2151,7 +2395,6 @@ function renderTools() {
     `Complete Sets: <strong>${sets.length}</strong> &bull; Extra Cities Outside Sets: <strong>${extras.length}</strong> &bull; Next Income Tax: <strong>₹${incTax.toLocaleString()}</strong> &bull; Next Sales Tax: <strong>₹${salTax.toLocaleString()}</strong>`;
 }
 
-// Player Roster & Profile Inspector Modal
 document.getElementById("btnOpenPlayersModal").onclick = () => {
   const pMap = getPlayersMap();
   const props = roomData.props || {};
@@ -2167,8 +2410,8 @@ document.getElementById("btnOpenPlayersModal").onclick = () => {
           <strong>${pl.name}</strong>
           <strong style="color:var(--gold-soft);">₹${Number(pl.cash||0).toLocaleString()}</strong>
         </div>
-        <div style="font-size:0.74rem; color:#93C5FD;">Legacy #${pl.legacyId}: ${LEGACIES[pl.legacyId]?.name || ""} • Net Worth: ₹${calcNetWorthForState(pMap, props, pl.uid).toLocaleString()}</div>
-        <div style="font-size:0.72rem; color:var(--muted); margin-top:3px;">Deeds (${ownedNames.length}): ${ownedNames.join(", ") || "None"}</div>
+        <div style="font-size:0.76rem; color:#93C5FD;">Legacy #${pl.legacyId}: ${LEGACIES[pl.legacyId]?.name || ""} • Net Worth: ₹${calcNetWorthForState(pMap, props, pl.uid).toLocaleString()}</div>
+        <div style="font-size:0.74rem; color:var(--muted); margin-top:3px;">Deeds (${ownedNames.length}): ${ownedNames.join(", ") || "None"}</div>
       </div>`;
     }).join("")}
     <button class="btn btn-ghost" style="margin-top:8px;" onclick="document.getElementById('modalBackdrop').classList.remove('open')">Close</button>
@@ -2187,17 +2430,17 @@ window.inspectPlayerProfile = (targetUid) => {
   const box = document.getElementById("modalContent");
   box.innerHTML = `
     <h3>${pl.name} — Tycoon Profile</h3>
-    <p style="font-size:0.82rem;"><strong>Cash:</strong> ₹${Number(pl.cash||0).toLocaleString()} &bull; <strong>Net Worth:</strong> ₹${calcNetWorthForState(pMap, props, targetUid).toLocaleString()} &bull; <strong>Laps:</strong> ${pl.lapsCompleted || 0}</p>
+    <p style="font-size:0.84rem;"><strong>Cash:</strong> ₹${Number(pl.cash||0).toLocaleString()} &bull; <strong>Net Worth:</strong> ₹${calcNetWorthForState(pMap, props, targetUid).toLocaleString()} &bull; <strong>Laps:</strong> ${pl.lapsCompleted || 0}</p>
     <div class="prop-card">
       <div><strong>Business Legacy #${pl.legacyId}: ${leg.name}</strong></div>
-      <div style="font-size:0.76rem; color:#6EE7B7; margin-top:3px;">+ ${leg.pro}</div>
-      <div style="font-size:0.76rem; color:#FCA5A5;">− ${leg.con}</div>
+      <div style="font-size:0.78rem; color:#6EE7B7; margin-top:3px;">+ ${leg.pro}</div>
+      <div style="font-size:0.78rem; color:#FCA5A5;">− ${leg.con}</div>
     </div>
     <div class="prop-card">
       <div><strong>Secret Empire Task:</strong> ${pl.taskDone ? `<span class="pill-tag pill-green">Task #${pl.taskId} Verified Complete (+₹1,500 NW)</span>` : (isMe ? `Task #${pl.taskId} (Hidden)` : "Hidden Until Completed")}</div>
     </div>
-    <div style="font-size:0.8rem; font-weight:700; margin-bottom:4px;">Owned Properties (${deeds.length}):</div>
-    <div style="font-size:0.76rem; color:#CBD5E1; margin-bottom:12px;">
+    <div style="font-size:0.82rem; font-weight:700; margin-bottom:4px;">Owned Properties (${deeds.length}):</div>
+    <div style="font-size:0.78rem; color:#CBD5E1; margin-bottom:12px;">
       ${deeds.map(d => `${d.name} [${props[d.id]?.mortgaged ? "Mortgaged" : props[d.id]?.bldg}]`).join(", ") || "None"}
     </div>
     ${!isMe ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
