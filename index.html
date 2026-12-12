@@ -30,22 +30,20 @@
   }
   html {
     width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
   body {
     margin: 0;
     padding: 0;
     width: 100%;
-    max-width: 100%;
     min-height: 100dvh;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overflow-x: hidden;
-    overscroll-behavior-y: none;
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 12px) + 18px);
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 12px) + 24px);
   }
   .screen {
     display: none;
@@ -53,6 +51,8 @@
     max-width: 540px;
     margin: 0 auto;
     padding: 10px 12px;
+    overflow-x: clip;
+    touch-action: pan-y;
   }
   .screen.active { display: block; }
 
@@ -65,6 +65,7 @@
     padding: 14px;
     margin-bottom: 12px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    touch-action: pan-y;
   }
   .card h4 { margin: 0 0 8px; font-size: 0.98rem; color: var(--gold-soft); }
 
@@ -82,7 +83,7 @@
     justify-content: center;
     gap: 6px;
     transition: transform 0.1s ease, background 0.15s ease;
-    touch-action: manipulation;
+    touch-action: pan-y;
     line-height: 1.25;
   }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -126,6 +127,7 @@
     z-index: 40;
     gap: 8px;
     margin-bottom: 10px;
+    touch-action: pan-y;
   }
   .pill-tag {
     display: inline-block;
@@ -167,6 +169,7 @@
     justify-content: space-between;
     gap: 8px;
     cursor: pointer;
+    touch-action: pan-y;
   }
   .live-ticker-bar:active { background: #1B3864; }
   .live-dot {
@@ -195,6 +198,7 @@
     border: 1px solid var(--border);
     border-radius: 14px;
     margin-bottom: 12px;
+    touch-action: pan-y;
   }
   .balance-amount {
     font-size: 2.25rem;
@@ -210,6 +214,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 10px;
+    touch-action: pan-y;
   }
   .player-chip-card {
     background: var(--panel);
@@ -219,6 +224,7 @@
     cursor: pointer;
     transition: 0.15s;
     min-width: 0;
+    touch-action: pan-y;
   }
   .player-chip-card:active { border-color: var(--gold); background: var(--panel2); }
   .player-chip-card.is-me { border-color: var(--accent); background: #10213D; }
@@ -234,6 +240,7 @@
     margin-bottom: 7px;
     cursor: pointer;
     gap: 8px;
+    touch-action: pan-y;
   }
   .target-row.selected { border-color: var(--gold); background: #1B3156; }
 
@@ -252,7 +259,7 @@
     font-weight: 700;
     font-size: 0.84rem;
     cursor: pointer;
-    touch-action: manipulation;
+    touch-action: pan-y;
   }
   .chip:active { border-color: var(--gold); color: var(--gold-soft); }
 
@@ -263,6 +270,7 @@
     padding: 10px 12px;
     margin-bottom: 8px;
     min-width: 0;
+    touch-action: pan-y;
   }
 
   /* Transaction & Audit Log */
@@ -280,6 +288,12 @@
     margin-bottom: 8px;
     flex-wrap: wrap;
   }
+  .log-scroll-box {
+    max-height: 280px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
   .log-item {
     background: var(--panel2);
     border-left: 3.5px solid var(--accent);
@@ -289,6 +303,7 @@
     font-size: 0.83rem;
     line-height: 1.4;
     word-break: break-word;
+    touch-action: pan-y;
   }
   .log-item.money { border-left-color: var(--green); }
   .log-item.alert { border-left-color: var(--gold); }
@@ -307,6 +322,7 @@
     font-size: 0.84rem;
     cursor: pointer;
     gap: 8px;
+    touch-action: pan-y;
   }
   .trade-check-row input[type="checkbox"] {
     width: 18px;
@@ -418,6 +434,8 @@
     width: 100%;
     max-height: 85dvh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
   #qrBox {
     background: #fff;
@@ -653,7 +671,7 @@
         <button class="btn btn-ghost btn-sm" id="logFilterDeed" onclick="setLogFilter('deed')">Deeds &amp; Trades</button>
         <button class="btn btn-ghost btn-sm" id="logFilterAlert" onclick="setLogFilter('alert')">Events</button>
       </div>
-      <div id="txHistoryList" style="max-height:280px; overflow-y:auto;"></div>
+      <div id="txHistoryList" class="log-scroll-box"></div>
     </div>
   </div>
 
@@ -2173,7 +2191,7 @@ window.openFullLogModal = () => {
   box.innerHTML = `
     <h3>📜 Live Room Audit Trail (${allTxs.length})</h3>
     <p style="font-size:0.76rem; color:var(--muted); margin-top:-4px;">Updates automatically in real time across all phones.</p>
-    <div style="max-height:60dvh; overflow-y:auto; margin-bottom:10px;">
+    <div style="max-height:60dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-bottom:10px;">
       ${allTxs.map(tx => `<div class="log-item ${tx.type || 'money'}"><div>${tx.text}</div><div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">${tx.time || ""}</div></div>`).join("") || "No entries yet."}
     </div>
     <button class="btn btn-ghost" onclick="document.getElementById('modalBackdrop').classList.remove('open')">Close</button>
