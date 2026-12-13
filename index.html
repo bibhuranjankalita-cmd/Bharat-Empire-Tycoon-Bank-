@@ -3126,26 +3126,20 @@ window.quickTradeFromProfile = (targetUid) => {
   document.getElementById("tradePartnerSelect").value = targetUid;
   renderTradeBuilder();
 };
-</script>type=// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyBFBblBpcCbzE8G3KUC-zZ8_yhAa_TF52M",
-  authDomain: "bharat-empire-tycoon.firebaseapp.com",
-  projectId: "bharat-empire-tycoon",
-  storageBucket: "bharat-empire-tycoon.firebasestorage.app",
-  messagingSenderId: "1022540175544",
-  appId: "1:1022540175544:web:fef326c43ebfd5b3063c4d",
-  measurementId: "G-P07336EK7M"
-};
+  const firebaseConfig = {
+    apiKey: "AIzaSyBFBblBpcCbzE8G3KUC-zZ8_yhAa_TF52M",
+    authDomain: "bharat-empire-tycoon.firebaseapp.com",
+    projectId: "bharat-empire-tycoon",
+    storageBucket: "bharat-empire-tycoon.firebasestorage.app",
+    messagingSenderId: "1022540175544",
+    appId: "1:1022540175544:web:fef326c43ebfd5b3063c4d",
+    measurementId: "G-P07336EK7M"
+  };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-</body>
-</html>
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
