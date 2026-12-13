@@ -1,9 +1,14 @@
-<!DOCTYPE html>\
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Bharat Empire Tycoon — Sovereign Governor &amp; Live Multiplayer Engine</title>
+<script>
+window.addEventListener("error", function(e) {
+  console.error("Runtime error:", e.message, "at line", e.lineno);
+});
+</script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
   :root {
@@ -1013,6 +1018,12 @@ const SPICE_CONTRACTS = [
   { key:"all",     title:"Big Festival (2d6 = 7)",             dir:"All",     desc:"All 20 Cities: +₹300 rent (+₹600 Godown; +₹450/+₹900 Manipulator #8)." }
 ];
 
+const UTILITY_PAIRS = [
+  { key:"global",    name:"Global Trade Pair (Airport + Steamer)",    ids:["airport", "steamer"] },
+  { key:"logistics", name:"Logistics Pair (Railway + Transport)",      ids:["railway", "transport"] },
+  { key:"comms",     name:"Comms Grid Pair (Post Office + Radio Stn)", ids:["postoffice", "radiostn"] }
+];
+
 // ==================== STATE ====================
 let auth = null, db = null, cloudEnabled = false, activeFirebaseCfg = null;
 let currentUser = null;
@@ -1029,6 +1040,10 @@ let offlineMode = false;
 let offlinePlayers = [];
 let offlineActiveUid = null;
 let handledEventKey = null;
+
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
 
 // Populate Dropdowns
 (function initDropdowns() {
@@ -1187,6 +1202,278 @@ function makeFreshPlayer(uid, name, legacyId=7, taskId=1) {
   };
 }
 
+// ==================== ATOMIC ROOM MUTATOR (ONLINE + OFFLINE) ====================
+async function mutateRoom(mutatorFn, customLogText = "", logType = "money") {
+  if (offlineMode) {
+    roomData.players = getPlayersMap();
+    const resultMsg = mutatorFn(roomData);
+    const logMsg = resultMsg || customLogText;
+    offlinePlayers = offlinePlayers.map(op => roomData.players[op.uid] || op);
+    if (logMsg) {
+      const entry = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
+        text: logMsg,
+        time: nowTime(),
+        type: logType
+      };
+      roomData.txs = [entry, ...(roomData.txs || [])].slice(0, 120);
+      showLiveToast(logMsg);
+    }
+    renderGame();
+    return;
+  }
+
+  if (!cloudEnabled || !db || !currentRoomId) {
+    throw new Error("Live server not connected.");
+  }
+
+  const ref = doc(db, "bet_rooms", currentRoomId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error("Session no longer exists.");
+    const data = snap.data();
+    const resultMsg = mutatorFn(data);
+    const logMsg = resultMsg || customLogText;
+    if (logMsg) {
+      const entry = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
+        text: logMsg,
+        time: nowTime(),
+        type: logType
+      };
+      data.txs = [entry, ...(data.txs || [])].slice(0, 120);
+    }
+    tx.set(ref, data);
+  });
+}
+
+// ==================== RULEBOOK ENGINE CALCULATORS ====================
+function findOverduePlayer(pMap) {
+  const list = Object.values(pMap || {});
+  for (const pl of list) {
+    const ovLoans = (pl.loans || []).filter(l => Number(l.turnsLeft || 0) <= 0);
+    if (ovLoans.length > 0) {
+      return { player: pl, loans: ovLoans };
+    }
+  }
+  return null;
+}
+
+function assertNotOverduePaused(data, allowLiquidationUid = null) {
+  const ov = findOverduePlayer(data.players || {});
+  if (!ov) return;
+  if (allowLiquidationUid && ov.player.uid === allowLiquidationUid) return;
+  throw new Error(`Governance Pause: ${ov.player.name} must settle their overdue loan first!`);
+}
+
+function calcLoanTotalDue(loan, player) {
+  const principal = Number(loan.principal || 0);
+  const due = Number(loan.due || principal);
+  const baseInterest = Math.max(0, due - principal);
+  const isOverdue = Number(loan.turnsLeft || 0) <= 0;
+  return { principal, baseInterest, totalDue: due, isOverdue };
+}
+
+function calcLiquidationPotential(props, uid) {
+  let mortValue = 0;
+  let buybackValue = 0;
+  PROPERTIES.forEach(sp => {
+    const pr = props?.[sp.id];
+    if (pr && pr.owner === uid) {
+      buybackValue += sp.buyback;
+      if (!pr.mortgaged) mortValue += sp.mort;
+    }
+  });
+  return { mortValue, buybackValue };
+}
+
+function getCompleteSetsFromProps(props, uid) {
+  return ["Blue", "Orange", "Red", "Green"].filter(setName => {
+    const cities = PROPERTIES.filter(x => x.cat === "City" && x.set === setName);
+    return cities.length === 5 && cities.every(c => props?.[c.id]?.owner === uid && !props?.[c.id]?.mortgaged);
+  });
+}
+
+function getOwnedCompleteSetsAnyMort(props, uid) {
+  return ["Blue", "Orange", "Red", "Green"].filter(setName => {
+    const cities = PROPERTIES.filter(x => x.cat === "City" && x.set === setName);
+    return cities.length === 5 && cities.every(c => props?.[c.id]?.owner === uid);
+  });
+}
+
+function getAllowedTradesPerLap(props, uid) {
+  return 1;
+}
+
+function getActiveUtilityPartnerships(props, uid) {
+  return UTILITY_PAIRS.filter(pair =>
+    pair.ids.every(id => props?.[id]?.owner === uid && !props?.[id]?.mortgaged)
+  );
+}
+
+function getSetSpecialisation(props, uid, setName) {
+  const cities = PROPERTIES.filter(x => x.cat === "City" && x.set === setName);
+  if (cities.length !== 5) return null;
+  const allUnmort = cities.every(c => props?.[c.id]?.owner === uid && !props?.[c.id]?.mortgaged);
+  if (!allUnmort) return null;
+  const bldgs = cities.map(c => props[c.id]?.bldg || "None");
+  if (bldgs.every(b => b === "Godown")) {
+    return { key: "full_godown", name: "Industrial Supply Chain", desc: "+₹100/opp Godown payout & +₹800 one-time grant" };
+  }
+  if (bldgs.every(b => b === "Bungalow")) {
+    return { key: "full_bungalow", name: "Luxury Township", desc: "+₹500 flat rent on all 5 Bungalows & +₹800 one-time grant" };
+  }
+  if (bldgs.every(b => b === "Godown" || b === "Bungalow")) {
+    return { key: "diversified", name: "Diversified Metropolis", desc: "−₹200 Godown→Bungalow conversion & +₹250 flat rent on set" };
+  }
+  return null;
+}
+
+function computeEffectiveRent(sp, pr, ownerPlayer, props, contract) {
+  if (!pr || pr.mortgaged) {
+    const note = Number(ownerPlayer?.legacyId) === 3
+      ? "Mortgaged (Owner collects +₹350 from Bank)"
+      : "Mortgaged (₹0 rent)";
+    return { effective: 0, boosted: false, note };
+  }
+
+  let rent = sp.rent;
+  let boosted = false;
+  const notes = [];
+  const leg = Number(ownerPlayer?.legacyId || 0);
+
+  if (sp.cat === "City") {
+    if (pr.bldg === "Office") rent = sp.offRent;
+    else if (pr.bldg === "Godown") rent = sp.gdRent;
+    else if (pr.bldg === "Bungalow") rent = sp.bgRent;
+
+    const completeSets = getCompleteSetsFromProps(props, ownerPlayer.uid);
+    if (pr.bldg === "None" && completeSets.includes(sp.set)) {
+      rent += 200;
+      notes.push("Complete Set +₹200");
+    }
+
+    const spec = getSetSpecialisation(props, ownerPlayer.uid, sp.set);
+    if (spec?.key === "full_bungalow" && pr.bldg === "Bungalow") {
+      rent += 500;
+      notes.push("Luxury Township +₹500");
+    } else if (spec?.key === "diversified") {
+      rent += 250;
+      notes.push("Diversified +₹250");
+    }
+
+    if (leg === 9 && pr.bldg === "Bungalow") {
+      rent += 800;
+      notes.push("Bungalow Tycoon +₹800");
+    }
+
+    if (ownerPlayer?.taskDone) {
+      const tId = Number(ownerPlayer.taskId);
+      if (tId === 2 && pr.bldg === "Bungalow") {
+        rent += 400;
+        notes.push("Task #2 +₹400");
+      } else if (tId === 7 && (sp.dir === "East" || sp.dir === "North")) {
+        rent += 300;
+        notes.push("Task #7 +₹300");
+      } else if (tId === 8 && (sp.dir === "South" || sp.dir === "West")) {
+        rent += 300;
+        notes.push("Task #8 +₹300");
+      }
+    }
+
+    if (contract && contract.active && (contract.dir === "All" || contract.dir === sp.dir)) {
+      boosted = true;
+      const surcharge = (leg === 8)
+        ? (pr.bldg === "Godown" ? 900 : 450)
+        : (pr.bldg === "Godown" ? 600 : 300);
+      rent += surcharge;
+      notes.push(`Spice +₹${surcharge}`);
+    }
+  } else if (sp.cat === "Utility") {
+    const pairs = getActiveUtilityPartnerships(props, ownerPlayer.uid);
+    const isPartnered = pairs.some(pair => pair.ids.includes(sp.id));
+    if (isPartnered) {
+      rent = sp.rent * 2;
+      notes.push("Partnered 2x");
+    }
+    if (leg === 5) {
+      rent += 150;
+      notes.push("Utility Baron +₹150");
+    }
+    if (ownerPlayer?.taskDone && Number(ownerPlayer.taskId) === 3) {
+      rent += 300;
+      notes.push("Task #3 +₹300");
+    }
+    if (contract && contract.active && contract.dir === "Utility") {
+      boosted = true;
+      const uBoost = isPartnered ? 500 : 250;
+      rent += uBoost;
+      notes.push(`Tech Boost +₹${uBoost}`);
+    }
+  }
+
+  return { effective: rent, boosted, note: notes.join(" • ") };
+}
+
+function calcNetWorthForState(pMap, props, uid) {
+  const pl = pMap?.[uid];
+  if (!pl) return 0;
+  let nw = Number(pl.cash || 0);
+  PROPERTIES.forEach(sp => {
+    const pr = props?.[sp.id];
+    if (pr && pr.owner === uid) {
+      if (pr.mortgaged) {
+        nw += sp.mort;
+      } else {
+        nw += sp.cost;
+        if (pr.bldg === "Office") nw += sp.offCost;
+        else if (pr.bldg === "Godown") nw += sp.offCost + sp.gdCost;
+        else if (pr.bldg === "Bungalow") nw += sp.offCost + sp.bgCost;
+      }
+    }
+  });
+  if (pl.taskDone) nw += 1500;
+  const totalDebt = (pl.loans || []).reduce((acc, l) => acc + Number(l.due || l.principal || 0), 0);
+  return Math.max(0, nw - totalDebt);
+}
+
+function calcTaxForState(pMap, props, uid, kind) {
+  const pl = pMap?.[uid];
+  if (!pl) return 0;
+  const leg = Number(pl.legacyId || 0);
+  if (pl.taskDone && Number(pl.taskId) === 6 && (kind === "income" || kind === "sales")) {
+    return 0;
+  }
+  const myDeeds = PROPERTIES.filter(sp => props?.[sp.id]?.owner === uid);
+  const utilCount = myDeeds.filter(sp => sp.cat === "Utility").length;
+  const upgCount = myDeeds.filter(sp => props?.[sp.id]?.bldg && props?.[sp.id]?.bldg !== "None").length;
+
+  if (kind === "income") {
+    let tax = Math.min(1200, Math.max(200, Math.round(Number(pl.cash || 0) * 0.10)));
+    if (leg === 9 && Number(pl.cash || 0) >= 5000) tax += 200;
+    if (leg === 10) tax = Math.max(100, Math.floor(tax / 2));
+    return tax;
+  }
+  if (kind === "sales") {
+    let tax = Math.min(1200, Math.max(200, myDeeds.length * 150));
+    if (leg === 2) tax += 200;
+    if (leg === 10) tax = Math.max(100, Math.floor(tax / 2));
+    return tax;
+  }
+  if (kind === "cess") {
+    let tax = Math.max(150, myDeeds.length * 100 + upgCount * 100);
+    if (leg === 5) tax += utilCount * 100;
+    return tax;
+  }
+  if (kind === "wealth") {
+    const nw = calcNetWorthForState(pMap, props, uid);
+    let tax = nw >= 25000 ? 800 : (nw >= 18000 ? 500 : 250);
+    if (leg === 5) tax += utilCount * 100;
+    return tax;
+  }
+  return 0;
+}
+
 // ==================== AUTH & OFFLINE TABLE MODE ====================
 document.getElementById("btnAnonSignIn").onclick = async () => {
   if (!cloudEnabled || !auth) { setMsg("authStatus", "Configure server or launch Same-Device Table Mode."); return; }
@@ -1225,6 +1512,7 @@ function activateOfflineMode(defaultName) {
     code: "OFFL",
     hostUid: "P1",
     status: "PLAYING",
+    players: getPlayersMap(),
     props: {},
     setGrantsClaimed: { Blue:false, Orange:false, Red:false, Green:false },
     chaosTriggeredSets: { Blue:false, Orange:false, Red:false, Green:false },
@@ -1296,6 +1584,7 @@ document.getElementById("btnSaveUsername").onclick = async () => {
 
 document.getElementById("btnSignOut").onclick = async () => {
   offlineMode = false;
+  document.getElementById("offlineSeatSwitch").style.display = "none";
   if (unsubRoom) { unsubRoom(); unsubRoom = null; }
   if (cloudEnabled && auth) await signOut(auth);
   showScreen("screenAuth");
@@ -1434,7 +1723,6 @@ function renderLobby() {
   qrBox.innerHTML = "";
   if (typeof QRCode !== "undefined") new QRCode(qrBox, { text: link, width: 152, height: 152 });
 
-  // PRIVACY: Only show YOUR own Task # in lobby; opponents show "Confidential Task"
   const myUid = currentUser ? currentUser.uid : null;
   const players = Object.values(roomData.players || {});
   document.getElementById("lobbyPlayersList").innerHTML = players.map(p => {
@@ -1469,7 +1757,6 @@ document.getElementById("btnShareLink").onclick = async () => {
   catch (_) { setMsg("lobbyStatus", link, true); }
 };
 
-// Host/Player Leave in Lobby with automatic Host Migration
 document.getElementById("btnLeaveLobby").onclick = async () => {
   if (unsubRoom) { unsubRoom(); unsubRoom = null; }
   if (cloudEnabled && currentUser && currentRoomId) {
@@ -1520,7 +1807,7 @@ function openReconnectModal(roomCode, status) {
   };
 }
 
-// ==================== CLEAN EXIT WITH HOST MIGRATION (ISSUE #10) ====================
+// ==================== CLEAN EXIT WITH HOST MIGRATION ====================
 async function exitRoomCleanly(code) {
   if (!cloudEnabled || !currentUser || !code) return;
   const myUid = currentUser.uid;
@@ -1533,7 +1820,6 @@ async function exitRoomCleanly(code) {
       const leaving = data.players?.[myUid];
       if (!leaving) return;
 
-      // Release owned properties back to unowned Bank inventory
       data.props = data.props || {};
       Object.keys(data.props).forEach(pid => {
         if (data.props[pid]?.owner === myUid) delete data.props[pid];
@@ -1582,7 +1868,346 @@ document.getElementById("btnQuitGame").onclick = async () => {
   if (unsubRoom) { unsubRoom(); unsubRoom = null; }
   if (!offlineMode && currentRoomId) await exitRoomCleanly(currentRoomId);
   offlineMode = false;
+  document.getElementById("offlineSeatSwitch").style.display = "none";
   showScreen("screenHome");
+};
+
+// ==================== BHARAT HQ, TURN, CUSTODY & TRANSFERS ====================
+function applyHqCrossing(data, p, isExactLanding) {
+  let dividend = (p.taskDone && Number(p.taskId) === 5) ? 2000 : 1600;
+  if (isExactLanding) dividend += 400;
+
+  const hasSoloRailway = data.props?.railway?.owner === p.uid &&
+    !data.props?.railway?.mortgaged &&
+    data.props?.transport?.owner !== p.uid;
+  if (hasSoloRailway) dividend += 200;
+
+  p.cash = Number(p.cash || 0) + dividend;
+  p.lapsCompleted = Number(p.lapsCompleted || 0) + 1;
+  p.tradesThisLap = isExactLanding ? -1 : 0;
+
+  const extras = [];
+  if (hasSoloRailway) extras.push("+₹200 Solo Railway");
+  if (isExactLanding) extras.push("+₹400 Exact Landing +1 Bonus Trade");
+
+  if (data.contract && data.contract.active) {
+    data.contract.crossedUids = data.contract.crossedUids || [];
+    if (!data.contract.crossedUids.includes(p.uid)) {
+      data.contract.crossedUids.push(p.uid);
+    }
+    if (Number(p.legacyId) === 7) {
+      const cDir = data.contract.dir;
+      const hasHit = PROPERTIES.some(sp =>
+        sp.cat === "City" &&
+        data.props?.[sp.id]?.owner === p.uid &&
+        !data.props?.[sp.id]?.mortgaged &&
+        (cDir === "All" || sp.dir === cDir)
+      );
+      if (hasHit) {
+        p.cash += 300;
+        extras.push("Strategist #7 +₹300");
+      } else {
+        p.cash = Math.max(0, p.cash - 150);
+        extras.push("Strategist #7 −₹150 futures");
+      }
+    }
+    const totalPlayers = Object.keys(data.players || {}).length;
+    if (data.contract.crossedUids.length >= totalPlayers) {
+      data.contract.active = false;
+      extras.push("🌶️ Spice Market Contract Concluded!");
+    }
+  }
+
+  return `🏛️ ${p.name} ${isExactLanding ? "LANDED ON" : "PASSED"} Bharat HQ: +₹${dividend.toLocaleString()} (Lap ${p.lapsCompleted} | Cash: ₹${p.cash.toLocaleString()})${extras.length ? " [" + extras.join("; ") + "]" : ""}.`;
+}
+
+document.getElementById("btnPassHq").onclick = async () => {
+  const uid = getEffectiveUid();
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    const p = data.players[uid];
+    if (p.inJail) throw new Error("Cannot collect Bharat HQ dividend while in Custody.");
+    return applyHqCrossing(data, p, false);
+  }, "", "money").catch(e => alert(e.message));
+};
+
+document.getElementById("btnLandHq").onclick = async () => {
+  const uid = getEffectiveUid();
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    const p = data.players[uid];
+    if (p.inJail) throw new Error("Cannot collect Bharat HQ dividend while in Custody.");
+    return applyHqCrossing(data, p, true);
+  }, "", "money").catch(e => alert(e.message));
+};
+
+document.getElementById("btnExpressFlightHq").onclick = async () => {
+  const uid = getEffectiveUid();
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    const p = data.players[uid];
+    if (p.inJail) throw new Error("Cannot take Express Flight while in Custody.");
+    const ownsAirport = data.props?.airport?.owner === uid && !data.props?.airport?.mortgaged;
+    const fare = ownsAirport ? 0 : 300;
+    if (p.cash < fare) throw new Error("Need ₹300 for Express Flight fare.");
+    p.cash -= fare;
+    const hqLog = applyHqCrossing(data, p, false);
+    return `✈️ EXPRESS FLIGHT (${ownsAirport ? "Airport Owner ₹0" : "−₹300 fare"}) → ${hqLog}`;
+  }, "", "money").catch(e => alert(e.message));
+};
+
+document.getElementById("btnEndTurn").onclick = async () => {
+  const uid = getEffectiveUid();
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    const p = data.players[uid];
+    p.turnCount = Number(p.turnCount || 1) + 1;
+    let newlyOverdue = [];
+    (p.loans || []).forEach(l => {
+      l.turnsLeft = Number(l.turnsLeft || 0) - 1;
+      if (l.turnsLeft <= 0) newlyOverdue.push(l.label);
+    });
+    const ovAlert = newlyOverdue.length
+      ? ` 🚨 GOVERNANCE PAUSE: ${p.name}'s ${newlyOverdue.join(", ")} is NOW DUE!`
+      : "";
+    return `⏭️ ${p.name} ended turn (Now Turn ${p.turnCount}).${ovAlert}`;
+  }, "", "alert").catch(e => alert(e.message));
+};
+
+document.getElementById("btnGoToJail").onclick = async () => {
+  const uid = getEffectiveUid();
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    const p = data.players[uid];
+    p.inJail = true;
+    p.jailTurns = 0;
+    return `🚔 ${p.name} was placed in Enforcement Custody (Space 11).`;
+  }, "", "danger").catch(e => alert(e.message));
+};
+
+window.resolveJailAction = async (act) => {
+  const uid = getEffectiveUid();
+  await mutateRoom((data) => {
+    const p = data.players[uid];
+    if (!p || !p.inJail) throw new Error("Not currently in Custody.");
+    if (act === "bail") {
+      if (p.cash < 400) throw new Error("Need ₹400 cash for Custody Bail.");
+      p.cash -= 400;
+      p.inJail = false;
+      p.jailTurns = 0;
+      return `🔓 ${p.name} paid ₹400 Bail and exited Enforcement Custody (Cash: ₹${p.cash.toLocaleString()}).`;
+    }
+    if (act === "doubles") {
+      p.inJail = false;
+      p.jailTurns = 0;
+      return `🎲 ${p.name} rolled Doubles and exited Enforcement Custody at ₹0 cost!`;
+    }
+    if (act === "card") {
+      p.tokens = p.tokens || { safe:0, fast:0, bail:0 };
+      if (Number(p.tokens.bail || 0) <= 0) throw new Error("No Bail/Pardon card available.");
+      p.tokens.bail -= 1;
+      p.inJail = false;
+      p.jailTurns = 0;
+      return `🎟️ ${p.name} used a Bail/Pardon card and exited Custody free!`;
+    }
+    if (act === "stay") {
+      p.jailTurns = Number(p.jailTurns || 0) + 1;
+      if (p.jailTurns >= 3) {
+        const fine = Math.min(100, Number(p.cash || 0));
+        p.cash -= fine;
+        p.inJail = false;
+        p.jailTurns = 0;
+        return `⚖️ ${p.name} completed 3rd Custody turn, paid ₹${fine} Adjudication Fine, and released!`;
+      }
+      return `🚔 ${p.name} remained in Custody (Turn ${p.jailTurns}/3).`;
+    }
+    if (act === "amnesty") {
+      Object.values(data.players || {}).forEach(pl => {
+        if (pl.inJail) {
+          const fee = Math.min(400, Number(pl.cash || 0));
+          pl.cash -= fee;
+          pl.inJail = false;
+          pl.jailTurns = 0;
+        }
+      });
+      return `🏛️ MARKET AMNESTY TRIGGERED: All detained Tycoons paid ₹400 and exited Custody!`;
+    }
+    return "";
+  }, "", "alert").catch(e => alert(e.message));
+};
+
+window.addChip = (val) => {
+  const inp = document.getElementById("transferAmountInput");
+  const cur = parseInt(inp.value || "0", 10) || 0;
+  inp.value = cur + val;
+};
+
+window.prefillRentAmount = (val) => {
+  const inp = document.getElementById("transferAmountInput");
+  inp.value = val;
+  showLiveToast(`Pre-filled rent ₹${val.toLocaleString()}`);
+};
+
+document.getElementById("btnSendMoney").onclick = async () => {
+  const uid = getEffectiveUid();
+  const inp = document.getElementById("transferAmountInput");
+  const amt = parseInt(inp.value || "0", 10);
+  if (!amt || amt <= 0) { setMsg("bankStatus", "Enter a valid ₹ amount."); return; }
+
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    const p = data.players[uid];
+    if (p.cash < amt) throw new Error(`Insufficient cash (Balance: ₹${p.cash.toLocaleString()}).`);
+    p.cash -= amt;
+    if (selectedPayUid === "BANK") {
+      return `🏛️ ${p.name} remitted ₹${amt.toLocaleString()} to Governor Treasury (Cash: ₹${p.cash.toLocaleString()}).`;
+    }
+    const target = data.players[selectedPayUid];
+    if (!target) throw new Error("Recipient not found.");
+    target.cash = Number(target.cash || 0) + amt;
+    return `💸 ${p.name} paid ₹${amt.toLocaleString()} to ${target.name} (${p.name}: ₹${p.cash.toLocaleString()} | ${target.name}: ₹${target.cash.toLocaleString()}).`;
+  }, "", "money").then(() => {
+    inp.value = "";
+    setMsg("bankStatus", "Settlement completed!", true);
+  }).catch(e => setMsg("bankStatus", e.message));
+};
+
+document.getElementById("btnReceiveBank").onclick = async () => {
+  const uid = getEffectiveUid();
+  const inp = document.getElementById("transferAmountInput");
+  const amt = parseInt(inp.value || "0", 10);
+  if (!amt || amt <= 0) { setMsg("bankStatus", "Enter a valid ₹ amount."); return; }
+
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    const p = data.players[uid];
+    p.cash = Number(p.cash || 0) + amt;
+    return `🏛️ Governor credited +₹${amt.toLocaleString()} to ${p.name} (Cash: ₹${p.cash.toLocaleString()}).`;
+  }, "", "money").then(() => {
+    inp.value = "";
+    setMsg("bankStatus", "Grant credited!", true);
+  }).catch(e => setMsg("bankStatus", e.message));
+};
+
+// ==================== BILATERAL TRADES ====================
+function executeApprovedTrade(data, ev) {
+  const fromP = data.players[ev.fromUid];
+  const toP = data.players[ev.toUid];
+  if (!fromP || !toP) throw new Error("Trade counterparty not found.");
+
+  const giveCash = Math.max(0, Number(ev.giveCash || 0));
+  const recCash = Math.max(0, Number(ev.receiveCash || 0));
+  if (fromP.cash < giveCash) throw new Error(`${fromP.name} lacks ₹${giveCash.toLocaleString()} cash.`);
+  if (toP.cash < recCash) throw new Error(`${toP.name} lacks ₹${recCash.toLocaleString()} cash.`);
+
+  data.props = data.props || {};
+  (ev.giveProps || []).forEach(pid => {
+    const pr = data.props[pid];
+    if (!pr || pr.owner !== ev.fromUid) throw new Error(`${fromP.name} no longer owns ${pid}.`);
+    if (pr.bldg && pr.bldg !== "None") throw new Error(`Strip upgrades on ${pid} first before trading.`);
+  });
+  (ev.receiveProps || []).forEach(pid => {
+    const pr = data.props[pid];
+    if (!pr || pr.owner !== ev.toUid) throw new Error(`${toP.name} no longer owns ${pid}.`);
+    if (pr.bldg && pr.bldg !== "None") throw new Error(`Strip upgrades on ${pid} first before trading.`);
+  });
+
+  fromP.tokens = fromP.tokens || { safe:0, fast:0, bail:0 };
+  toP.tokens = toP.tokens || { safe:0, fast:0, bail:0 };
+  const gSafe = Math.max(0, Number(ev.giveSafeTokens || 0));
+  const gBail = Math.max(0, Number(ev.giveBailTokens || 0));
+  if (fromP.tokens.safe < gSafe || fromP.tokens.bail < gBail) {
+    throw new Error(`${fromP.name} lacks offered Action Tokens.`);
+  }
+
+  fromP.cash = fromP.cash - giveCash + recCash;
+  toP.cash = toP.cash - recCash + giveCash;
+
+  (ev.giveProps || []).forEach(pid => { data.props[pid].owner = ev.toUid; });
+  (ev.receiveProps || []).forEach(pid => { data.props[pid].owner = ev.fromUid; });
+
+  fromP.tokens.safe -= gSafe;
+  toP.tokens.safe += gSafe;
+  fromP.tokens.bail -= gBail;
+  toP.tokens.bail += gBail;
+
+  fromP.tradesCompleted = Number(fromP.tradesCompleted || 0) + 1;
+  toP.tradesCompleted = Number(toP.tradesCompleted || 0) + 1;
+  fromP.tradesThisLap = Number(fromP.tradesThisLap || 0) + 1;
+
+  let divFrom = Number(fromP.legacyId) === 4 ? 400 : 250;
+  if (fromP.taskDone && Number(fromP.taskId) === 4) divFrom = 500;
+  if (ev.tradeType === "brokerage") divFrom = Math.max(divFrom, 500);
+  fromP.cash += divFrom;
+
+  let divNote = ` (+₹${divFrom} Deal Dividend to ${fromP.name}`;
+  if (ev.tradeType === "brokerage") {
+    toP.cash += 250;
+    divNote += `, +₹250 to ${toP.name}`;
+  }
+  divNote += ")";
+
+  const gNames = (ev.giveProps || []).map(id => PROPERTIES.find(x => x.id === id)?.name || id);
+  const rNames = (ev.receiveProps || []).map(id => PROPERTIES.find(x => x.id === id)?.name || id);
+  return `🤝 DEAL SETTLED: ${fromP.name} ↔ ${toP.name} [${gNames.join(", ") || "₹" + giveCash} ⇄ ${rNames.join(", ") || "₹" + recCash}]${divNote}.`;
+}
+
+document.getElementById("btnProposeTrade").onclick = async () => {
+  const uid = getEffectiveUid();
+  const pMap = getPlayersMap();
+  const me = pMap[uid];
+  const partnerUid = document.getElementById("tradePartnerSelect").value;
+  const partner = pMap[partnerUid];
+  if (!me || !partner) { setMsg("tradeStatus", "Select a counterparty Tycoon."); return; }
+
+  const giveProps = Array.from(document.querySelectorAll(".chk-give-prop:checked")).map(el => el.value);
+  const receiveProps = Array.from(document.querySelectorAll(".chk-rec-prop:checked")).map(el => el.value);
+  const giveCash = Math.max(0, parseInt(document.getElementById("tradeGiveCash").value || "0", 10) || 0);
+  const receiveCash = Math.max(0, parseInt(document.getElementById("tradeReceiveCash").value || "0", 10) || 0);
+  const giveSafeTokens = parseInt(document.getElementById("tradeGiveSafe")?.value || "0", 10) || 0;
+  const giveBailTokens = parseInt(document.getElementById("tradeGiveBail")?.value || "0", 10) || 0;
+  const tradeType = document.getElementById("tradeTypeSelect").value;
+
+  if (!giveProps.length && !receiveProps.length && !giveCash && !receiveCash && !giveSafeTokens && !giveBailTokens) {
+    setMsg("tradeStatus", "Select at least one deed, token, or cash amount.");
+    return;
+  }
+
+  const ev = {
+    kind: "trade",
+    id: "tr_" + Date.now(),
+    fromUid: uid,
+    fromName: me.name,
+    toUid: partnerUid,
+    toName: partner.name,
+    tradeType,
+    giveProps,
+    receiveProps,
+    giveCash,
+    receiveCash,
+    giveSafeTokens,
+    giveBailTokens
+  };
+
+  if (offlineMode) {
+    await mutateRoom((data) => {
+      assertNotOverduePaused(data);
+      return executeApprovedTrade(data, ev);
+    }, "", "deed").then(() => {
+      document.getElementById("tradeGiveCash").value = "";
+      document.getElementById("tradeReceiveCash").value = "";
+      setMsg("tradeStatus", "Bilateral trade settled!", true);
+    }).catch(e => setMsg("tradeStatus", e.message));
+    return;
+  }
+
+  await mutateRoom((data) => {
+    assertNotOverduePaused(data);
+    data.pendingEvent = ev;
+    return `🤝 ${me.name} sent a bilateral deal offer to ${partner.name}...`;
+  }, "", "alert").then(() => {
+    setMsg("tradeStatus", `Trade offer dispatched to ${partner.name}!`, true);
+  }).catch(e => setMsg("tradeStatus", e.message));
 };
 
 // ==================== SECRET EMPIRE TASKS (#1-#8) PRIVACY & REVEAL ====================
@@ -1663,7 +2288,7 @@ document.getElementById("btnProposeTaskSwap").onclick = async () => {
   document.getElementById("taskSwapDrawer").style.display = "none";
 };
 
-// ==================== SINGLE-USE ACTION TOKENS (TABLE APPROVED & CONSUMABLE) ====================
+// ==================== SINGLE-USE ACTION TOKENS ====================
 window.claimTokenProposal = async (tokKey) => {
   const uid = getEffectiveUid();
   const pMap = getPlayersMap();
@@ -1699,7 +2324,6 @@ window.claimTokenProposal = async (tokKey) => {
 window.useActionToken = async (tokKey) => {
   const uid = getEffectiveUid();
   if (tokKey === "fast") {
-    // Fast Track Token: choose +₹600 cash OR 1 Free Office on an eligible set
     const box = document.getElementById("modalContent");
     box.innerHTML = `
       <h3>⚡ Redeem Fast Track Token (Single-Use)</h3>
@@ -1749,7 +2373,7 @@ window.executeFastTrack = async (choice) => {
   }
 };
 
-// ==================== PROPERTY PURCHASE & OPEN AUCTIONS (SECTION 11) ====================
+// ==================== PROPERTY PURCHASE & OPEN AUCTIONS ====================
 window.buyProperty = async (propId) => {
   const uid = getEffectiveUid();
   const sp = PROPERTIES.find(x => x.id === propId);
@@ -1852,9 +2476,6 @@ window.actionDeed = async (propId, act) => {
     if (act === "office") {
       if (unmortInSet < 4) throw new Error(`Need 4+ unmortgaged cities in ${sp.set} set to build Offices.`);
       if (pr.bldg !== "None") throw new Error("City already has a building.");
-      // Even-building rule on Offices across owned unmortgaged cities in set
-      const minLevel = Math.min(...ownedUnmort.map(c => data.props[c.id]?.bldg === "None" ? 0 : 1));
-      if (minLevel < 0) throw new Error("Build evenly across your set.");
       if (p.cash < sp.offCost) throw new Error(`Need ₹${sp.offCost.toLocaleString()} cash.`);
       p.cash -= sp.offCost;
       pr.bldg = "Office";
@@ -1900,7 +2521,6 @@ window.actionDeed = async (propId, act) => {
       return `🏰 ${p.name} ${isConv ? "converted Godown → Bungalow" : "built a Bungalow"} on ${sp.name} for ₹${cost.toLocaleString()}.${specNote}`;
     }
     else if (act === "strip_bldg") {
-      // Section 26: Strip upgrades (₹0 refund) to mortgage or trade
       if (pr.bldg === "Bungalow") {
         pr.bldg = "Godown";
         return `🏚️ ${p.name} stripped Bungalow on ${sp.name} (₹0 refund — stepped down to Godown).`;
@@ -1950,7 +2570,6 @@ window.actionDeed = async (propId, act) => {
   }).catch(e => alert(e.message));
 };
 
-// Section 13 & 15: Collect Godown Bank Supply Chain Payout
 window.collectGodownBankPayout = async (propId) => {
   const uid = getEffectiveUid();
   const sp = PROPERTIES.find(x => x.id === propId);
@@ -1978,7 +2597,7 @@ window.collectGodownBankPayout = async (propId) => {
   }, "", "money").catch(e => alert(e.message));
 };
 
-// ==================== CHAOS VAULT 1D6 LIVE RESOLVER (SECTIONS 24 & 25) ====================
+// ==================== CHAOS VAULT 1D6 LIVE RESOLVER ====================
 window.openChaosVaultModal = (setName) => {
   const pMap = getPlayersMap();
   const players = Object.values(pMap);
@@ -2035,7 +2654,6 @@ window.resolveChaosVault = async (setName) => {
       const leg = Number(pl.legacyId);
       let delta = 0;
 
-      // Chaos Cultist #12 gets +₹500 once per Chaos Vault triggered by any player
       if (leg === 12) delta += 500;
 
       if (r === 6) {
@@ -2043,7 +2661,6 @@ window.resolveChaosVault = async (setName) => {
         delta += totalSixes * 400;
         if (pl.uid !== vaultOwnerUid) totalOppNat6 += totalSixes;
       } else if (leg === 12 && r === 1) {
-        // Catastrophic Backfire on natural 1 for Chaos Cultist #12
         delta -= 500;
       } else {
         const effRoll = (leg === 12) ? (r + 1) : r;
@@ -2058,7 +2675,6 @@ window.resolveChaosVault = async (setName) => {
       summary.push(`${pl.name} (${delta >= 0 ? "+₹"+delta : "−₹"+Math.abs(delta)})`);
     });
 
-    // Vault Owner natural-6 opponent liability or Godown Mogul #6 bonus
     if (owner && totalOppNat6 > 0) {
       if (Number(owner.legacyId) === 6) {
         const bonus = totalOppNat6 * 150;
@@ -2075,7 +2691,7 @@ window.resolveChaosVault = async (setName) => {
   }, "", "alert");
 };
 
-// ==================== TECH HUB (SPACE 28) & MERCHANT CLUB (SPACE 20) ====================
+// ==================== TECH HUB & MERCHANT CLUB ====================
 function getEligibleFreeUpgrades(props, uid) {
   const options = [];
   ["Blue", "Orange", "Red", "Green"].forEach(setName => {
@@ -2102,7 +2718,7 @@ window.openFreeUpgradePicker = (source) => {
   const props = roomData.props || {};
   let options = getEligibleFreeUpgrades(props, uid);
   if (source === "fast_track") {
-    options = options.filter(o => !o.tier2); // Fast Track grants 1 Free Office only
+    options = options.filter(o => !o.tier2);
   }
   if (options.length === 0) {
     if (source === "tech_hub") {
@@ -2168,7 +2784,6 @@ window.openFreeUpgradePicker = (source) => {
 };
 
 document.getElementById("btnResolveTechHub").onclick = () => {
-  const uid = getEffectiveUid();
   if (findOverduePlayer(getPlayersMap())) { alert("Game paused due to overdue loan."); return; }
   openFreeUpgradePicker("tech_hub");
 };
@@ -2402,7 +3017,7 @@ document.getElementById("btnTakeMsmeLoan").onclick = async () => {
     assertNotOverduePaused(data);
     const p = data.players[uid];
     p.loans = p.loans || [];
-    const sets = getCompleteSetsFromProps(data.props || {}, uid);
+    const sets = getOwnedCompleteSetsAnyMort(data.props || {}, uid);
     if (!(p.cash < 1500 && sets.length === 0 && !p.loans.some(l=>l.isMsme) && Number(p.msmeUsed||0) < 2)) {
       throw new Error("MSME Revival Loan requires Cash < ₹1,500 and 0 complete 5-city sets.");
     }
@@ -2443,7 +3058,6 @@ window.extendLoanMerchantClub = async (loanId) => {
   }, "", "alert").catch(e => alert(e.message));
 };
 
-// Section 17: Cash-First Default Recovery Modal
 window.openCashFirstDefaultModal = (loanId) => {
   const uid = getEffectiveUid();
   const pMap = getPlayersMap();
@@ -2522,7 +3136,6 @@ window.executeCashFirstDefault = async (loanId) => {
     p.cash -= cashSeized;
     p.loans.splice(idx, 1);
 
-    // Loan Shark #2 collects 50% of defaulted principal from Bank!
     const sharkBonus = Math.round(info.principal * 0.50);
     const sharkNotes = [];
     Object.values(data.players).forEach(other => {
@@ -2632,7 +3245,6 @@ function renderGame() {
 
   document.getElementById("topPlayerCount").textContent = allPlayers.length;
 
-  // Overdue Loan Governance Pause Banner
   const overdueState = findOverduePlayer(pMap);
   const pauseBanner = document.getElementById("overduePauseBanner");
   const phaseBadge = document.getElementById("gamePhaseBadge");
@@ -2672,7 +3284,6 @@ function renderGame() {
     pauseBanner.style.display = "none";
   }
 
-  // Live Player Strip
   document.getElementById("livePlayerStrip").innerHTML = allPlayers.map(pl => {
     const ownedCnt = PROPERTIES.filter(sp => props[sp.id]?.owner === pl.uid).length;
     const nw = calcNetWorthForState(pMap, props, pl.uid);
@@ -2690,7 +3301,6 @@ function renderGame() {
     </div>`;
   }).join("");
 
-  // Enforcement Custody Card (Space 11)
   const jailCard = document.getElementById("jailStatusCard");
   if (me && me.inJail) {
     const jt = Number(me.jailTurns || 0);
@@ -2732,7 +3342,6 @@ function renderGame() {
     document.getElementById("btnGoToJail").disabled = !!me.inJail;
   }
 
-  // Spice Market Active Banner + Boosted Owners Overview
   const cBanner = document.getElementById("activeContractBanner");
   if (roomData.contract && roomData.contract.active) {
     cBanner.style.display = "block";
@@ -2759,7 +3368,6 @@ function renderGame() {
     cBanner.style.display = "none";
   }
 
-  // Pay Targets & Tap-to-Fill Opponent Rent Reference Helper
   let targetsHtml = `<div class="target-row ${selectedPayUid==='BANK'?'selected':''}" onclick="selectPay('BANK')"><strong>🏛️ Governor Treasury</strong><span class="pill-tag">Central</span></div>`;
   allPlayers.filter(pl => pl.uid !== uid).forEach(pl => {
     targetsHtml += `<div class="target-row ${selectedPayUid===pl.uid?'selected':''}" onclick="selectPay('${pl.uid}')">
@@ -2820,7 +3428,6 @@ function renderTradeBuilder() {
     ? myDeeds.map(d => `<label class="trade-check-row"><span><input type="checkbox" class="chk-give-prop" value="${d.id}">${d.name} (${d.set})</span><span class="pill-tag">${props[d.id]?.mortgaged ? "Mortgaged" : "₹"+d.cost}</span></label>`).join("")
     : `<div style="font-size:0.77rem; color:var(--muted);">No deeds owned yet.</div>`;
 
-  // Token offer controls (up to 2 per trade)
   const mySafe = Math.min(2, Number(me?.tokens?.safe || 0));
   const myBail = Math.min(2, Number(me?.tokens?.bail || 0));
   document.getElementById("tradeMyTokensBox").innerHTML = (mySafe > 0 || myBail > 0) ? `
@@ -2871,7 +3478,6 @@ function renderMyDeeds() {
     liqBox.innerHTML = `<strong>Cash:</strong> ₹${Number(me.cash||0).toLocaleString()} &bull; <strong>Mortgageable:</strong> +₹${liq.mortValue.toLocaleString()} &bull; <strong>Bank Buyback:</strong> +₹${liq.buybackValue.toLocaleString()}`;
   }
 
-  // Show active 5-City Building Specialisations
   const specBox = document.getElementById("specialisationSummaryBox");
   if (specBox) {
     const activeSpecs = ["Blue", "Orange", "Red", "Green"].map(s => {
@@ -2962,7 +3568,6 @@ function renderTools() {
   const me = pMap[uid];
   if (!me) return;
 
-  // Private Secret Empire Task Box (visible ONLY to cardholder until verified complete)
   const taskInfo = EMPIRE_TASKS[me.taskId] || { title:"Unknown", req:"", perk:"" };
   document.getElementById("myTaskBox").innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
@@ -2976,7 +3581,6 @@ function renderTools() {
   document.getElementById("btnProposeTaskComplete").disabled = !!me.taskDone;
   document.getElementById("btnToggleTaskSwap").disabled = !!me.taskDone || !!me.taskSwappedUsed;
 
-  // Single-Use Action Tokens Grid
   const toks = me.tokens || { safe:0, fast:0, bail:0 };
   const tokenDefs = [
     { key:"safe", icon:"🛡️", name:"Safe Passage", count: Number(toks.safe || 0) },
@@ -2994,7 +3598,6 @@ function renderTools() {
       </div>
     </div>`).join("");
 
-  // MSME Eligibility & Active Loans
   const sets = getOwnedCompleteSetsAnyMort(props, uid);
   const activeMsme = (me.loans || []).some(l => l.isMsme);
   const usedMsme = Number(me.msmeUsed || 0);
@@ -3028,7 +3631,6 @@ function renderTools() {
     </div>`;
   }).join("");
 
-  // Taxes & Regulatory Levies
   const incTax = calcTaxForState(pMap, props, uid, "income");
   const salTax = calcTaxForState(pMap, props, uid, "sales");
   const cessTax = calcTaxForState(pMap, props, uid, "cess");
@@ -3071,7 +3673,6 @@ window.inspectPlayerProfile = (targetUid) => {
   const taskInfo = EMPIRE_TASKS[pl.taskId] || { title:"", perk:"" };
   const pairs = getActiveUtilityPartnerships(props, targetUid);
 
-  // PRIVACY ENFORCEMENT: Opponents NEVER see uncompleted Task # or title!
   let taskHtml = "";
   if (pl.taskDone) {
     taskHtml = `<span class="pill-tag pill-green">Task #${pl.taskId}: ${taskInfo.title} — Verified Complete (+₹1,500 NW)</span><div style="font-size:0.75rem; color:#6EE7B7; margin-top:3px;">${taskInfo.perk}</div>`;
@@ -3126,20 +3727,6 @@ window.quickTradeFromProfile = (targetUid) => {
   document.getElementById("tradePartnerSelect").value = targetUid;
   renderTradeBuilder();
 };
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyBFBblBpcCbzE8G3KUC-zZ8_yhAa_TF52M",
-    authDomain: "bharat-empire-tycoon.firebaseapp.com",
-    projectId: "bharat-empire-tycoon",
-    storageBucket: "bharat-empire-tycoon.firebasestorage.app",
-    messagingSenderId: "1022540175544",
-    appId: "1:1022540175544:web:fef326c43ebfd5b3063c4d",
-    measurementId: "G-P07336EK7M"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
 </script>
+</body>
+</html>
